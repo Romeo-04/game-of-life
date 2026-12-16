@@ -1,0 +1,151 @@
+import { readFile } from 'node:fs/promises';
+import { expect, type Page, test } from '@playwright/test';
+import { SAMPLE } from '../src/data/sample';
+import type { Content, GameEvent } from '../src/game/types';
+import { openGame, PLAYED, questButton, stat, TODAY } from './game';
+
+const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
+const upload = (page: Page, label: string, text: string) =>
+  page.getByLabel(label).setInputFiles({ name: 'file.json', mimeType: 'application/json', buffer: Buffer.from(text) });
+
+test('a reward costs coins, and a purchase can be undone', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Shop');
+  await page.getByRole('button', { name: 'Buy Game night for 200 coins' }).click();
+  await expect(page.getByLabel('140 coins', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Undo' }).click();
+  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+});
+
+test('the shop says how many coins are missing', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Shop');
+  await expect(page.getByText('60 more coins')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Buy Nice meal out for 400 coins' })).toBeDisabled();
+});
+
+test('a badge gives 50 XP once', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Story');
+  await page.getByRole('button', { name: 'Claim Day One' }).click();
+  await expect(page.getByText('Day One is yours')).toBeVisible();
+  await go(page, 'Today');
+  await expect(stat(page, 'WIS')).toHaveAccessibleName('WIS, Spirit, level 2, 170 XP');
+});
+
+test('a locked arc shows the level that opens it', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Story');
+  const arc = page.getByRole('listitem').filter({ hasText: 'Violet Hour' });
+  await expect(arc).toContainText('Opens at total level 13');
+  await expect(page.getByRole('button', { name: 'Replay Blue Edge' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Replay Violet Hour' })).toHaveCount(0);
+});
+
+test('the awakening can be replayed and skipped', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Story');
+  await page.getByRole('button', { name: 'Replay Blue Edge' }).click();
+  const scene = page.getByRole('dialog', { name: 'Arc 2: Blue Edge' });
+  await expect(scene).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(scene).toBeHidden();
+});
+
+test('the weekly recap can be copied', async ({ page, context }) => {
+  await context.grantPermissions(['clipboard-read', 'clipboard-write']);
+  await openGame(page);
+  await go(page, 'Story');
+  await page.getByRole('button', { name: 'Copy recap' }).click();
+  await expect(page.getByRole('status')).toContainText('Recap copied');
+  expect(await page.evaluate(() => navigator.clipboard.readText())).toContain('Total level: 8');
+});
+
+test('a planned rest day gives 10 WIS XP', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Settings');
+  await page.getByLabel('Rest day').fill(TODAY);
+  await page.getByRole('button', { name: 'Plan rest day' }).click();
+  await go(page, 'Today');
+  await expect(stat(page, 'WIS')).toHaveAccessibleName('WIS, Spirit, level 2, 130 XP');
+});
+
+test('an exported game can be imported on another device', async ({ page, browser }) => {
+  await openGame(page);
+  await questButton(page, 'Train or walk 8,000 steps').click();
+  await go(page, 'Settings');
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export a backup' }).click();
+  const file = await readFile(await (await download).path(), 'utf8');
+  await expect(page.getByText('Last export: 2027-03-10')).toBeVisible();
+
+  const other = await browser.newPage();
+  await openGame(other, PLAYED.slice(0, 1));
+  await go(other, 'Settings');
+  await upload(other, 'Import a backup', file);
+  await expect(other.getByRole('status')).toContainText('imported');
+  await go(other, 'Today');
+  await expect(stat(other, 'STR')).toHaveAccessibleName('STR, Body, level 2, 200 XP');
+  await expect(other.getByLabel('360 coins', { exact: true })).toBeVisible();
+  await other.close();
+});
+
+test('a broken file shows a message and changes nothing', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Settings');
+  await upload(page, 'Import a backup', '{"format":"life-rpg-backup","version":1,"events":[{"id":"x"}]}');
+  await expect(page.getByRole('status')).toContainText('Nothing was changed');
+  await upload(page, 'Import game content', 'not json');
+  await expect(page.getByRole('status')).toContainText('not valid game content');
+  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+});
+
+const MINE: Content = {
+  ...SAMPLE,
+  playerName: 'MIRA VALE',
+  quests: [{ id: 'paint', title: 'Paint for ten minutes', stat: 'WIS', xp: 10, cadence: 'daily' }],
+  rewards: [{ id: 'tea', name: 'Good tea', price: 80 }],
+};
+
+test('a new player can start with their own file', async ({ page }) => {
+  await page.goto('./');
+  await upload(page, 'Import game content', JSON.stringify(MINE));
+  await expect(questButton(page, 'Paint for ten minutes')).toBeVisible();
+  await expect(page.getByText('MIRA VALE')).toBeVisible();
+});
+
+test('own content replaces the sample game and starts from zero', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Settings');
+  await upload(page, 'Import game content', JSON.stringify(MINE));
+  await expect(page.getByLabel('0 coins', { exact: true })).toBeVisible();
+  await go(page, 'Today');
+  await expect(questButton(page, 'Paint for ten minutes')).toBeVisible();
+  await expect(page.getByLabel('Total level 4', { exact: true })).toBeVisible();
+});
+
+test('own rewards change only on the first day of a month', async ({ page }) => {
+  const mine: GameEvent[] = [{ id: 'mine', localDate: '2027-03-02', occurredAt: '2027-03-02T01:00:00.000Z', type: 'content_set', content: MINE }];
+  await openGame(page, mine);
+  await go(page, 'Settings');
+  await upload(page, 'Import game content', JSON.stringify({ ...MINE, rewards: [{ id: 'tea', name: 'Good tea', price: 10 }] }));
+  await expect(page.getByRole('status')).toContainText('first day of a month');
+});
+
+test('the motion setting stays after a reload', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Settings');
+  await page.getByRole('checkbox', { name: 'Reduce motion' }).check();
+  await page.reload();
+  await expect(page.getByRole('checkbox', { name: 'Reduce motion' })).toBeChecked();
+  await expect(page.locator('html')).toHaveAttribute('data-still', '');
+});
+
+test('no screen is wider than the display', async ({ page }) => {
+  await openGame(page);
+  for (const name of ['Shop', 'Story', 'Settings']) {
+    await go(page, name);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  }
+});

@@ -1,16 +1,25 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type ArcPack, loadArc, type SceneData } from '../arcs/contract';
-import { SAMPLE } from '../data/sample';
-import { finishBossPart, finishQuest, planDay, setContent, undo } from '../game/actions';
-import type { GameState, Stat } from '../game/types';
+import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
+import { isSample, SAMPLE } from '../data/sample';
+import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, setContent, undo, undoAll } from '../game/actions';
+import { derive } from '../game/derive';
+import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
+import { FileButton } from '../screens/FileButton';
+import { Settings } from '../screens/Settings';
+import { Shop } from '../screens/Shop';
+import { Story } from '../screens/Story';
 import { Today } from '../screens/Today';
 import { Stage, type StageHandle } from '../stage/Stage';
+import { clock } from './clock';
 import { useArc } from './useArc';
 import { type Action, type Outcome, useGame } from './useGame';
+import { hashOf, SCREENS, useScreen } from './useScreen';
 import { useStill } from './useStill';
 
 interface Notice { text: string; undoId?: string }
 const NOTICE_MS = 10_000;
+const EXPORT_KEY = 'life-rpg-last-export';
 
 function sceneData(title: string, stat: Stat, xp: number, before: GameState, after: GameState): SceneData {
   return { title, stat, xp, coins: xp, fromLevel: before.levels[stat], toLevel: after.levels[stat], totalLevel: after.totalLevel };
@@ -20,7 +29,10 @@ export function App() {
   const [notice, setNotice] = useState<Notice | null>(null);
   const [scene, setScene] = useState(false);
   const stage = useRef<StageHandle>(null);
-  const { still } = useStill();
+  const screen = useScreen();
+  const motion = useStill();
+  const { still } = motion;
+  const [lastExport, setLastExport] = useState(() => localStorage.getItem(EXPORT_KEY));
   const saveFailed = useCallback(() => setNotice({ text: 'This device could not save your last step. Free some space, then try again.' }), []);
   const game = useGame(saveFailed);
   const { pack, failed } = useArc(game.state.arc);
@@ -56,9 +68,57 @@ export function App() {
     setScene(false);
   };
   const perform = (action: Action, title: string, area?: DOMRect) => void celebrate(game.act(action), title, area);
+  /** An action with no XP and no scene. */
+  const quiet = (action: Action, text: string) => {
+    const outcome = game.act(action);
+    setNotice(outcome.ok ? { text, undoId: outcome.event.id } : { text: outcome.reason });
+  };
   const takeBack = (id: string) => {
     game.act((_, c) => undo(id, c));
     setNotice({ text: 'Undone.' });
+  };
+
+  /** Runs an import. A file with an error changes nothing. */
+  const importFile = async (read: () => Promise<string>) => {
+    try {
+      setNotice({ text: await read() });
+    } catch (error) {
+      setNotice({ text: error instanceof BackupError ? error.message : 'This device could not save the file. Nothing was changed.' });
+    }
+  };
+  /** The sample game must not mix with the player's own game. */
+  const withoutSample = (incoming: GameEvent[]) => {
+    const { content } = derive(incoming, game.today);
+    return isSample(state.content) && content && !isSample(content) ? undoAll(game.events, incoming, clock()) : [];
+  };
+  const importBackup = (text: string) => importFile(async () => {
+    const events = readBackup(text);
+    await game.addAll([...events, ...withoutSample(events)]);
+    return `Backup imported. It has ${events.length} events.`;
+  });
+  const importContent = (text: string) => importFile(async () => {
+    const result = setContent(isSample(state.content) ? { ...state, content: null } : state, readContent(text), clock());
+    if (!result.ok) throw new BackupError(result.reason);
+    await game.addAll([result.event, ...withoutSample([result.event])]);
+    return 'Game content imported.';
+  });
+  const exportFile = () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([exportBackup(game.events)], { type: 'application/json' }));
+    link.download = `life-rpg-${game.today}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    localStorage.setItem(EXPORT_KEY, game.today);
+    setLastExport(game.today);
+  };
+  const copy = (text: string) => navigator.clipboard.writeText(text).then(
+    () => setNotice({ text: 'Recap copied.' }),
+    () => setNotice({ text: 'The browser did not allow a copy. Select the text and copy it.' }),
+  );
+  const replay = (arc: ArcPack, number: number) => {
+    const stat = STATS.reduce((a, b) => (state.levels[b] > state.levels[a] ? b : a));
+    const data = sceneData(arc.name, stat, 0, state, state);
+    void stage.current?.play({ kind: 'awaken', pack: arc, data, reduced: still, label: `Arc ${number}: ${arc.name}` });
   };
 
   if (game.status === 'failed' || (failed && !pack)) {
@@ -73,6 +133,11 @@ export function App() {
         <header className="topbar">
           <a className="brand" href="#today"><span aria-hidden="true" /><strong>Chapter</strong><small>Life RPG</small></a>
           {content && (
+            <nav aria-label="Screens">
+              {SCREENS.map((name) => <a key={name} href={hashOf(name)} aria-current={name === screen ? 'page' : undefined}>{name}</a>)}
+            </nav>
+          )}
+          {content && (
             <div className="wallet">
               <span className="streak">{state.streak.days} day streak{state.streak.bonusPct > 0 && <b> +{state.streak.bonusPct}%</b>}</span>
               <span className="coins" role="img" aria-label={`${state.coins} coins`}><i />{state.coins}</span>
@@ -80,18 +145,31 @@ export function App() {
           )}
         </header>
         <main>
-          {content ? (
+          {!content && <Welcome pack={pack} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup} />}
+          {content && screen === 'Today' && (
             <Today
               state={state} content={content} events={game.events} today={game.today} pack={pack} still={still}
-              onFinish={(quest, date, area) => perform((s, c) => finishQuest(s, quest, date, c), quest.title, area)}
-              onBreak={(part, area) => perform((s, c) => finishBossPart(s, part, c), content.boss!.parts[part]!, area)}
-              onPlan={(ids) => {
-                const outcome = game.act((s, c) => planDay(s, ids, c));
-                setNotice({ text: outcome.ok ? 'Quests saved.' : outcome.reason });
-              }}
+              onFinish={(quest, date, area) => perform((x, c) => finishQuest(x, quest, date, c), quest.title, area)}
+              onBreak={(part, area) => perform((x, c) => finishBossPart(x, part, c), content.boss!.parts[part]!, area)}
+              onPlan={(ids) => quiet((x, c) => planDay(x, ids, c), 'Quests saved.')}
             />
-          ) : (
-            <Welcome pack={pack} onSample={() => game.act((s, c) => setContent(s, SAMPLE, c))} />
+          )}
+          {content && screen === 'Shop' && (
+            <Shop state={state} rewards={content.rewards} onBuy={(reward) => quiet((x, c) => buyReward(x, reward, c), `${reward.name} is yours. Enjoy it.`)} />
+          )}
+          {content && screen === 'Story' && (
+            <Story
+              state={state} content={content} events={game.events} today={game.today}
+              onClaim={(badge, area) => perform((x, c) => claimBadge(x, badge, c), badge.name, area)}
+              onReplay={replay} onCopy={copy}
+            />
+          )}
+          {content && screen === 'Settings' && (
+            <Settings
+              events={game.events} today={game.today} lastExport={lastExport} still={motion.chosen} onStill={motion.choose}
+              onRest={(date) => quiet((x, c) => planRestDay(x, date, c), `Rest day planned for ${date}.`)}
+              onCancelRest={takeBack} onExport={exportFile} onBackup={importBackup} onContent={importContent}
+            />
           )}
         </main>
       </div>
@@ -108,14 +186,20 @@ function Message({ title, text }: { title: string; text: string }) {
   return <main className="message"><h1>{title}</h1><p>{text}</p></main>;
 }
 
-function Welcome({ pack, onSample }: { pack: ArcPack; onSample(): void }) {
+interface WelcomeProps { pack: ArcPack; onSample(): void; onContent(text: string): void; onBackup(text: string): void }
+
+function Welcome({ pack, onSample, onContent, onBackup }: WelcomeProps) {
   return (
     <section className="welcome">
       <img src={pack.art.hero} alt="" />
-      <div>
+      <div className="welcome-copy">
         <h1>Your life. <span>In ink.</span></h1>
         <p>Finish real tasks. Level up four stats. Spend the coins on real rewards.</p>
         <button type="button" className="finish" onClick={onSample}><span>Play with the sample</span><span aria-hidden="true">↗</span></button>
+        <div className="row">
+          <FileButton label="Import game content" onFile={onContent} />
+          <FileButton label="Import a backup" onFile={onBackup} />
+        </div>
       </div>
     </section>
   );

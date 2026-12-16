@@ -49,10 +49,11 @@ function splash(): HTMLElement[] {
 function score(data: SceneData): HTMLElement {
   const row = el('edge-score');
   const items: [string, string][] = [
-    [data.stat, `${data.fromLevel} → ${data.toLevel}`],
+    [data.stat, data.fromLevel < data.toLevel ? `${data.fromLevel} → ${data.toLevel}` : `${data.toLevel}`],
     ['Total level', `${data.totalLevel}`],
-    ['XP and coins', `+${data.xp}`],
   ];
+  // A replay gives nothing.
+  if (data.xp > 0) items.push(['XP and coins', `+${data.xp}`]);
   for (const [label, value] of items) {
     const item = el('edge-score-item', label);
     item.append(el('edge-score-value', value));

@@ -4,6 +4,7 @@ import { addDays } from '../game/dates';
 import { derive, withBonus } from '../game/derive';
 import { ARC_FROM_LEVEL, levelProgress } from '../game/levels';
 import { type Boss, type Content, type GameEvent, type GameState, type Quest, type Stat, STATS } from '../game/types';
+import { Switch } from './Switch';
 
 const STAT_NAMES: Record<Stat, string> = { INT: 'Mind', STR: 'Body', CHA: 'Social', WIS: 'Spirit' };
 const PLAN_SIZE = 3;
@@ -50,15 +51,7 @@ export function Today(props: Props) {
       <section aria-labelledby="quest-title">
         <div className="section-title">
           <h2 id="quest-title">Ink your next move</h2>
-          <fieldset className="day-switch">
-            <legend className="sr-only">Log quests for</legend>
-            {[false, true].map((value) => (
-              <label key={String(value)}>
-                <input type="radio" name="day" checked={late === value} onChange={() => setLate(value)} />
-                <span>{value ? 'Yesterday' : 'Today'}</span>
-              </label>
-            ))}
-          </fieldset>
+          <Switch label="Log quests for" options={['Today', 'Yesterday']} value={late ? 'Yesterday' : 'Today'} onChange={(v) => setLate(v === 'Yesterday')} />
           <span className="rule" />
           <button type="button" className="text-button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>Change quests</button>
           <span className="count">{inked} / {daily.length} inked</span>
