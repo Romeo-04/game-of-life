@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { addDays } from '../game/dates';
 import type { GameEvent } from '../game/types';
 import { FileButton } from './FileButton';
 
@@ -29,7 +30,7 @@ export function Settings(props: Props) {
           <p>Rest is a move. A planned rest day gives 10 WIS XP and keeps your streak bonus.</p>
           <form className="row" onSubmit={(e) => { e.preventDefault(); onRest(date); }}>
             <label htmlFor="rest" className="sr-only">Rest day</label>
-            <input id="rest" type="date" required min={today} value={date} onChange={(e) => setDate(e.target.value)} />
+            <input id="rest" type="date" required min={today} max={addDays(today, 366)} value={date} onChange={(e) => setDate(e.target.value)} />
             <button type="submit" className="finish-small">Plan rest day</button>
           </form>
           {rests.length > 0 && (

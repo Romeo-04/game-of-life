@@ -1,3 +1,4 @@
+import { isDate } from '../game/dates';
 import { type Badge, type Boss, type Content, type GameEvent, type Quest, type Reward, STATS } from '../game/types';
 
 /** Its message is written for the player. */
@@ -9,7 +10,7 @@ type Fields = Record<string, unknown>;
 type Check = (value: unknown) => boolean;
 const text: Check = (v) => typeof v === 'string' && v.length > 0;
 const amount: Check = (v) => Number.isInteger(v) && (v as number) >= 0;
-const date: Check = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v) && !Number.isNaN(Date.parse(v));
+const date: Check = (v) => typeof v === 'string' && isDate(v);
 const time: Check = (v) => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}T[\d:.]+Z$/.test(v) && !Number.isNaN(Date.parse(v));
 const oneOf = (...values: readonly string[]): Check => (v) => values.includes(v as string);
 const list = (item: Check): Check => (v) => Array.isArray(v) && v.every(item);

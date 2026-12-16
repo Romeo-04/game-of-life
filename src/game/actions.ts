@@ -1,4 +1,4 @@
-import { addDays } from './dates';
+import { addDays, isDate } from './dates';
 import type { Badge, Content, GameEvent, GameState, Quest, Reward } from './types';
 
 export type Result = { ok: true; event: GameEvent } | { ok: false; reason: string };
@@ -43,6 +43,7 @@ export function planDay(_s: GameState, questIds: string[], c: Clock): Result {
 }
 
 export function planRestDay(_s: GameState, localDate: string, c: Clock): Result {
+  if (!isDate(localDate) || localDate > addDays(c.today, 366)) return refuse('Plan a rest day for the next 12 months.');
   if (localDate < c.today) return refuse('Plan a rest day for today or later.');
   return accept(c, { type: 'rest_day' }, localDate);
 }

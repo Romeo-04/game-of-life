@@ -46,6 +46,13 @@ test('rewards change only on the first day of a month', () => {
   expect(on('2027-04-02', start, { ...SAMPLE, quests: [] })).toBe('accepted');
 });
 
+test('a rest day is at most one year away, so a typing error cannot spoil the backup', () => {
+  expect(reason(planRestDay(start, '2028-03-09', C))).toBe('accepted');
+  for (const wrong of ['2028-03-11', '20277-03-10', '+020277-03-10', '']) {
+    expect(reason(planRestDay(start, wrong, C))).toBe('Plan a rest day for the next 12 months.');
+  }
+});
+
 test('a rest day is planned for today or later', () => {
   expect(reason(planRestDay(start, '2027-03-09', C))).toBe('Plan a rest day for today or later.');
   expect(reason(planRestDay(start, '2027-03-10', C))).toBe('accepted');
