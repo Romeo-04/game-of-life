@@ -176,8 +176,8 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); f
 .rests li { display: flex; align-items: center; gap: 16px; font-family: var(--mono); font-size: 14px; }
 
 /* Messages and scenes */
-.notice { position: fixed; z-index: 10; left: 50%; bottom: 24px; translate: -50% 0; display: flex; align-items: center; gap: 20px; max-width: min(620px, calc(100vw - 28px)); background: var(--page); }
-.notice[data-open] { padding: 6px 8px 6px 20px; min-height: 58px; border: 1px solid var(--edge); }
+.notices { position: fixed; z-index: 10; left: 50%; bottom: 24px; translate: -50% 0; display: grid; gap: 8px; width: max-content; max-width: min(620px, calc(100vw - 28px)); }
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 20px; min-height: 58px; padding: 6px 8px 6px 20px; border: 1px solid var(--edge); background: var(--page); }
 .notice button { min-height: 44px; padding: 0 16px; background: var(--edge); color: var(--on-edge); font-weight: 700; }
 .stage-panel { position: absolute; z-index: 9; overflow: hidden; pointer-events: none; }
 .stage-panel:empty { display: none; }
@@ -238,7 +238,7 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); f
   .quest h3 { font-size: 36px; }
   .side { flex-direction: column; gap: 26px; }
   .side > * { flex: none; }
-  .notice { bottom: calc(76px + env(safe-area-inset-bottom)); width: calc(100vw - 28px); justify-content: space-between; }
+  .notices { bottom: calc(76px + env(safe-area-inset-bottom)); width: calc(100vw - 28px); }
   .topbar nav { position: fixed; z-index: 8; inset: auto 0 0; height: calc(64px + env(safe-area-inset-bottom)); margin: 0; padding: 0 8px env(safe-area-inset-bottom); gap: 0; border-top: 1px solid var(--line); background: var(--page); }
   .topbar nav a { flex: 1; border-bottom: 0; border-top: 3px solid transparent; letter-spacing: 0.5px; }
   .screen-head { margin: 22px 0 34px; }

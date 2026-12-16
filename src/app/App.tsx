@@ -16,8 +16,9 @@ import { type Action, type Outcome, useGame } from './useGame';
 import { hashOf, SCREENS, useScreen } from './useScreen';
 import { useStill } from './useStill';
 
-interface Notice { text: string; undoId?: string }
+interface Notice { id: number; text: string; undoId?: string }
 const NOTICE_MS = 10_000;
+const MAX_NOTICES = 3;
 const EXPORT_KEY = 'life-rpg-last-export';
 
 function sceneData(title: string, stat: Stat, xp: number, before: GameState, after: GameState): SceneData {
@@ -25,31 +26,31 @@ function sceneData(title: string, stat: Stat, xp: number, before: GameState, aft
 }
 
 export function App() {
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const noticeId = useRef(0);
+  /** A plain message replaces the last plain message. Each Undo keeps its own line. */
+  const tell = useCallback((text: string, undoId?: string) => {
+    const next = { id: (noticeId.current += 1), text, undoId };
+    setNotices((old) => [...old.filter((n) => n.undoId), next].slice(-MAX_NOTICES));
+  }, []);
+  const dismiss = useCallback((id: number) => setNotices((old) => old.filter((n) => n.id !== id)), []);
   const [scene, setScene] = useState(false);
   const stage = useRef<StageHandle>(null);
   const screen = useScreen();
   const motion = useStill();
   const { still } = motion;
   const [lastExport, setLastExport] = useState(() => localStorage.getItem(EXPORT_KEY));
-  const saveFailed = useCallback(() => setNotice({ text: 'This device could not save your last step. Free some space, then try again.' }), []);
+  const saveFailed = useCallback(() => tell('This device could not save your last step. Free some space, then try again.'), [tell]);
   const game = useGame(saveFailed);
   const { pack, failed } = useArc(game.state.arc);
   const { state } = game;
 
-  // The time to undo starts when the player can see the button.
-  useEffect(() => {
-    if (!notice || scene) return;
-    const timer = setTimeout(() => setNotice(null), NOTICE_MS);
-    return () => clearTimeout(timer);
-  }, [notice, scene]);
-
   /** Shows what an action gave: a scene and a short text with Undo. */
   const celebrate = async (outcome: Outcome, title: string, area?: DOMRect) => {
-    if (!outcome.ok) return setNotice({ text: outcome.reason });
+    if (!outcome.ok) return tell(outcome.reason);
     const { event, before, after } = outcome;
     const award = after.awards[event.id];
-    setNotice({ text: award ? `${title}: +${award.xp} XP and coins.` : `${title}: done.`, undoId: event.id });
+    tell(award ? `${title}: +${award.xp} XP and coins.` : `${title}: done.`, event.id);
     if (!award || !pack) return;
     const data = sceneData(title, award.stat, award.xp, before, after);
     if (data.toLevel <= data.fromLevel) {
@@ -70,19 +71,21 @@ export function App() {
   /** An action with no XP and no scene. */
   const quiet = (action: Action, text: string) => {
     const outcome = game.act(action);
-    setNotice(outcome.ok ? { text, undoId: outcome.event.id } : { text: outcome.reason });
+    if (outcome.ok) tell(text, outcome.event.id);
+    else tell(outcome.reason);
   };
   const takeBack = (id: string) => {
-    game.act((_, c) => undo(id, c));
-    setNotice({ text: 'Undone.' });
+    const outcome = game.act((_, c) => undo(id, c));
+    if (outcome.ok) setNotices((old) => old.filter((n) => n.undoId !== id));
+    tell(outcome.ok ? 'Undone.' : outcome.reason);
   };
 
   /** Runs an import. A file with an error changes nothing. */
   const importFile = async (read: () => Promise<string>) => {
     try {
-      setNotice({ text: await read() });
+      tell(await read());
     } catch (error) {
-      setNotice({ text: error instanceof BackupError ? error.message : 'This device could not save the file. Nothing was changed.' });
+      tell(error instanceof BackupError ? error.message : 'This device could not save the file. Nothing was changed.');
     }
   };
   /** The sample game must not mix with the player's own game. */
@@ -114,8 +117,8 @@ export function App() {
     setLastExport(game.today);
   };
   const copy = (text: string) => navigator.clipboard.writeText(text).then(
-    () => setNotice({ text: 'Recap copied.' }),
-    () => setNotice({ text: 'The browser did not allow a copy. Select the text and copy it.' }),
+    () => tell('Recap copied.'),
+    () => tell('The browser did not allow a copy. Select the text and copy it.'),
   );
   const replay = (arc: ArcPack, number: number) => {
     const stat = STATS.reduce((a, b) => (state.levels[b] > state.levels[a] ? b : a));
@@ -175,12 +178,29 @@ export function App() {
           )}
         </main>
       </div>
-      <div className="notice" role="status" data-open={notice ? true : undefined}>
-        {notice && <span>{notice.text}</span>}
-        {notice?.undoId && <button type="button" onClick={() => takeBack(notice.undoId!)}>Undo</button>}
+      <div className="notices" role="status">
+        {notices.map((notice) => <NoticeLine key={notice.id} notice={notice} waiting={scene} onEnd={dismiss} onUndo={takeBack} />)}
       </div>
       <Stage ref={stage} />
     </>
+  );
+}
+
+interface NoticeLineProps { notice: Notice; waiting: boolean; onEnd(id: number): void; onUndo(eventId: string): void }
+
+function NoticeLine({ notice, waiting, onEnd, onUndo }: NoticeLineProps) {
+  const { id, text, undoId } = notice;
+  // The time to undo starts when the player can see the button.
+  useEffect(() => {
+    if (waiting) return;
+    const timer = setTimeout(() => onEnd(id), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [id, waiting, onEnd]);
+  return (
+    <div className="notice">
+      <span>{text}</span>
+      {undoId && <button type="button" aria-label={`Undo: ${text}`} onClick={() => onUndo(undoId)}>Undo</button>}
+    </div>
   );
 }
 

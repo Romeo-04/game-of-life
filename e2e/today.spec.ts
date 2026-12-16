@@ -85,6 +85,17 @@ test('a boss part can be logged for yesterday', async ({ page }) => {
   await expect(page.getByText('6 day streak')).toBeVisible();
 });
 
+test('each finished quest can be undone for 10 seconds', async ({ page }) => {
+  await openGame(page);
+  await questButton(page, 'Train or walk 8,000 steps').click();
+  await questButton(page, 'Write 3 journal lines').click();
+  await page.getByRole('button', { name: 'Undo: Train or walk 8,000 steps' }).click();
+  await expect(stat(page, 'STR')).toHaveAccessibleName('STR, Body, level 2, 180 XP');
+  await expect(stat(page, 'WIS')).toHaveAccessibleName('WIS, Spirit, level 2, 130 XP');
+  await page.clock.fastForward('00:11');
+  await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
+});
+
 test('the panels open again after midnight', async ({ page }) => {
   await openGame(page, undefined, '2027-03-10T23:59:00+09:00');
   await questButton(page, 'Train or walk 8,000 steps').click();
