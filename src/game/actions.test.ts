@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { SAMPLE } from '../data/sample';
-import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, setContent, undo, undoAll, type Clock, type Result } from './actions';
+import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, removeQuest, saveQuest, setContent, undo, undoAll, type Clock, type Result } from './actions';
 import { derive } from './derive';
-import type { GameEvent, GameState, Reward } from './types';
+import type { Cadence, GameEvent, GameState, Reward } from './types';
 
 const clock = (today: string): Clock => ({ now: `${today}T09:00:00.000Z`, today, newId: () => 'new' });
 const C = clock('2027-03-10');
@@ -87,4 +87,46 @@ test('undoAll undoes every event that is not kept or undone already', () => {
   const undone: GameEvent = { ...setUp, id: 'd', type: 'voided', targetId: 'b' };
   const result = undoAll([...list, undone], [list[2]!], c);
   expect(result).toEqual([{ id: 'undo-1', occurredAt: C.now, localDate: C.today, type: 'voided', targetId: 'a' }]);
+});
+
+const draft = { title: 'Paint for ten minutes', stat: 'WIS', xp: 10, cadence: 'daily' } as const;
+
+test('a new quest gets its own id and a clean title', () => {
+  expect(saveQuest(start, { ...draft, title: '  Paint   for ten minutes ' }, C)).toMatchObject({ ok: true, event: { type: 'quest_set', quest: { ...draft, id: 'new' } } });
+});
+
+test('an edited quest keeps its id', () => {
+  expect(saveQuest(start, { ...read, title: 'Read 30 pages' }, C)).toMatchObject({ ok: true, event: { type: 'quest_set', quest: { ...read, title: 'Read 30 pages' } } });
+  expect(reason(saveQuest(start, { ...draft, id: 'gone' }, C))).toBe('This quest was removed.');
+});
+
+test('a quest needs a title of at most 60 characters', () => {
+  expect(reason(saveQuest(start, { ...draft, title: '   ' }, C))).toBe('Write a name for the quest.');
+  expect(reason(saveQuest(start, { ...draft, title: 'x'.repeat(61) }, C))).toBe('Use at most 60 characters for the name.');
+  expect(reason(saveQuest(start, { ...draft, title: 'x'.repeat(60) }, C))).toBe('accepted');
+});
+
+test('a quest gives one of the fixed XP sizes for how often it repeats', () => {
+  const size = (cadence: Cadence, xp: number) => reason(saveQuest(start, { ...draft, cadence, xp }, C));
+  const ok = [size('daily', 10), size('daily', 25), size('weekly', 150), size('milestone', 100), size('milestone', 300)];
+  expect(ok).toEqual(Array(5).fill('accepted'));
+  const wrong = [size('daily', 150), size('daily', 11), size('weekly', 25), size('milestone', 500)];
+  expect(wrong).toEqual(Array(4).fill('Choose one of the XP sizes.'));
+});
+
+test('an imported quest can keep its own XP size until it repeats in another way', () => {
+  const odd = { ...read, xp: 40 };
+  const s: GameState = { ...start, content: { ...SAMPLE, quests: [odd] } };
+  expect(reason(saveQuest(s, { ...odd, title: 'Read more' }, C))).toBe('accepted');
+  expect(reason(saveQuest(s, { ...odd, cadence: 'weekly' }, C))).toBe('Choose one of the XP sizes.');
+});
+
+test('a quest can be removed once', () => {
+  expect(removeQuest(start, 'read', C)).toMatchObject({ ok: true, event: { type: 'quest_removed', questId: 'read' } });
+  expect(reason(removeQuest(start, 'gone', C))).toBe('This quest was removed.');
+});
+
+test('quests need a game first', () => {
+  const none = derive([], C.today);
+  expect(reason(saveQuest(none, draft, C))).toBe('Start a game first.');
 });

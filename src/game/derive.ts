@@ -4,7 +4,7 @@ import { type BonusPct, type Boss, type Content, type GameEvent, type GameState,
 
 const BADGE_XP = 50;
 const REST_XP = 10;
-const PLAN_SIZE = 3;
+export const PLAN_SIZE = 3;
 
 function bonusForDay(streakDay: number): BonusPct {
   if (streakDay >= 21) return 30;
@@ -76,6 +76,10 @@ export function derive(events: GameEvent[], today: string): GameState {
     award(event, boss.stat, withBonus(boss.xp, bonusOn(event.localDate)));
   };
 
+  const changeQuests = (change: (quests: Quest[]) => Quest[]) => {
+    if (content) content = { ...content, quests: change(content.quests) };
+  };
+
   for (const e of active) {
     switch (e.type) {
       case 'quest_done': {
@@ -112,6 +116,15 @@ export function derive(events: GameEvent[], today: string): GameState {
         // An edit can remove the last open parts.
         if (content.boss) payBoss(e, content.boss);
         break;
+      case 'quest_set':
+        changeQuests((quests) => {
+          const i = quests.findIndex((q) => q.id === e.quest.id);
+          return i < 0 ? [...quests, e.quest] : quests.with(i, e.quest);
+        });
+        break;
+      case 'quest_removed':
+        changeQuests((quests) => quests.filter((q) => q.id !== e.questId));
+        break;
       case 'day_planned':
         planned = e.questIds;
         break;
@@ -120,6 +133,9 @@ export function derive(events: GameEvent[], today: string): GameState {
 
   const { quests, boss } = (content as Content | null) ?? { quests: [], boss: null };
   const dailyIds = quests.filter((q) => q.cadence === 'daily').map((q) => q.id);
+  /** A quest can repeat in another way since it was done, so the quest of today decides. */
+  const isDone = (quest: Quest, date: string) =>
+    date === today || questKeys.has(questKey(quests.find((q) => q.id === quest.id) ?? quest, today));
   const levels = perStat((stat) => levelFor(xp[stat]));
   const totalLevel = STATS.reduce((sum, stat) => sum + levels[stat], 0);
   return {
@@ -130,7 +146,7 @@ export function derive(events: GameEvent[], today: string): GameState {
     arc: arcFor(totalLevel),
     coins: STATS.reduce((sum, stat) => sum + xp[stat], 0) - spent,
     streak: { days: streak.days, bonusPct: bonusOn(today) },
-    done: [...new Set(active.flatMap((e) => (e.type === 'quest_done' && questKeys.has(questKey(e.quest, today)) ? [e.quest.id] : [])))],
+    done: [...new Set(active.flatMap((e) => (e.type === 'quest_done' && isDone(e.quest, e.localDate) ? [e.quest.id] : [])))],
     plan: ((planned as string[] | null) ?? dailyIds).filter((id) => dailyIds.includes(id)).slice(0, PLAN_SIZE),
     bossPartsDone: boss ? boss.parts.flatMap((_, i) => (beaten.has(boss.id) || bossParts.get(boss.id)?.has(i) ? [i] : [])) : [],
     badges: [...badges],

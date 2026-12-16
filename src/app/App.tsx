@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type ArcPack, loadArc, type SceneData } from '../arcs/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
-import { isSampleGame, SAMPLE } from '../data/sample';
-import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, setContent, undo, undoAll } from '../game/actions';
+import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
+import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, type QuestDraft, removeQuest, saveQuest, setContent, undo, undoAll } from '../game/actions';
+import { PLAN_SIZE } from '../game/derive';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
 import { FileButton } from '../screens/FileButton';
+import { Quests } from '../screens/Quests';
 import { Settings } from '../screens/Settings';
 import { Shop } from '../screens/Shop';
 import { Story } from '../screens/Story';
@@ -86,6 +88,24 @@ export function App() {
     if (outcome.ok) tell(text, outcome.event.id);
     else tell(outcome.reason);
   };
+  /** The check box shows the result, so only a problem needs a message. */
+  const choose = (questIds: string[]) => {
+    const outcome = game.act((x, c) => planDay(x, questIds, c));
+    if (!outcome.ok) tell(outcome.reason);
+  };
+  const keepQuest = (draft: QuestDraft): string | null => {
+    const outcome = game.act((x, c) => saveQuest(x, draft, c));
+    if (!outcome.ok) return outcome.reason;
+    const { event, after } = outcome;
+    if (event.type !== 'quest_set') return null;
+    const { id, title, cadence } = event.quest;
+    tell(`${draft.id ? 'Quest changed' : 'Quest added'}: ${title}.`, event.id);
+    // A new daily quest takes a free place on Today.
+    if (!draft.id && cadence === 'daily' && !after.plan.includes(id) && after.plan.length < PLAN_SIZE) choose([...after.plan, id]);
+    // The second tap of a double tap lands on the list behind the form.
+    lastTap.current = performance.now();
+    return null;
+  };
   const takeBack = (id: string) => {
     const outcome = game.act((_, c) => undo(id, c));
     if (outcome.ok) setNotices((old) => old.filter((n) => n.undoId !== id));
@@ -114,7 +134,7 @@ export function App() {
     return `Backup imported. It has ${events.length} events.`;
   });
   const importContent = (text: string) => importFile(async () => {
-    const result = setContent(isSampleGame(game.events) ? { ...state, content: null } : state, readContent(text), clock());
+    const result = setContent(hasOwnRewards(game.events) ? state : { ...state, content: null }, readContent(text), clock());
     if (!result.ok) throw new BackupError(result.reason);
     await game.addAll([result.event, ...withoutSample([result.event])]);
     return 'Game content imported.';
@@ -175,7 +195,12 @@ export function App() {
                 else finish();
               }}
               onBreak={(part, date, area) => once(() => perform((x, c) => finishBossPart(x, part, date, c), content.boss!.parts[part]!, area))}
-              onPlan={(ids) => quiet((x, c) => planDay(x, ids, c), 'Quests saved.')}
+            />
+          )}
+          {content && screen === 'Quests' && (
+            <Quests
+              state={state} content={content} pack={pack} onSave={keepQuest} onPlan={choose}
+              onRemove={(quest) => once(() => quiet((x, c) => removeQuest(x, quest.id, c), `Quest removed: ${quest.title}. Its XP stays.`))}
             />
           )}
           {content && screen === 'Shop' && (

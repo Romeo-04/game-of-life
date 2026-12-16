@@ -164,3 +164,47 @@ describe('plan for today', () => {
     expect(derive(events, day(9)).plan).toEqual(['q4']);
   });
 });
+
+describe('quest changes', () => {
+  const set = (date: string, quest: Quest): GameEvent => ({ ...base(date), type: 'quest_set', quest });
+  const remove = (date: string, questId: string): GameEvent => ({ ...base(date), type: 'quest_removed', questId });
+  const ids = (events: GameEvent[], today = day(31)) => derive(events, today).content?.quests.map((q) => q.id);
+  const RUN: Quest = { id: 'run', title: 'Run', stat: 'STR', xp: 20, cadence: 'daily' };
+
+  test('a quest is added, changed in place and removed', () => {
+    const list = [content(day(1)), set(day(2), RUN)];
+    expect(ids(list)).toEqual(['q1', 'q2', 'q3', 'q4', 'run']);
+    list.push(set(day(3), { ...daily('q2'), title: 'New name' }), remove(day(3), 'q1'));
+    expect(ids(list)).toEqual(['q2', 'q3', 'q4', 'run']);
+    expect(derive(list, day(31)).content?.quests[0]?.title).toBe('New name');
+  });
+
+  test('undo takes back one change and keeps the later ones', () => {
+    const [first, second] = [set(day(2), RUN), set(day(2), { ...RUN, id: 'swim' })];
+    expect(ids([content(day(1)), first, second, undo(day(2), first.id)])).toEqual(['q1', 'q2', 'q3', 'q4', 'swim']);
+    const gone = remove(day(2), 'q1');
+    expect(ids([content(day(1)), gone, undo(day(2), gone.id)])).toEqual(['q1', 'q2', 'q3', 'q4']);
+  });
+
+  test('an import replaces earlier changes, and the imported content itself stays as it was', () => {
+    const imported = content(day(3));
+    expect(ids([content(day(1)), set(day(2), RUN), imported, remove(day(4), 'q1')])).toEqual(['q2', 'q3', 'q4']);
+    expect(imported.type === 'content_set' && imported.content.quests.length).toBe(4);
+  });
+
+  test('a change without a game does nothing', () => {
+    expect(derive([set(day(1), RUN)], day(1)).content).toBeNull();
+  });
+
+  test('removing a finished quest keeps its XP and takes it off the plan', () => {
+    const s = derive([content(day(1)), quest(day(2), { id: 'q1' }), remove(day(2), 'q1')], day(2));
+    expect(s).toMatchObject({ xp: { INT: 20 }, coins: 20, plan: ['q2', 'q3', 'q4'] });
+  });
+
+  test('a finished one-time quest that becomes daily opens again the next day', () => {
+    const once: Quest = { ...RUN, cadence: 'milestone' };
+    const list = [content(day(1)), set(day(1), once), quest(day(2), once), set(day(2), RUN)];
+    expect(derive(list, day(2)).done).toEqual(['run']);
+    expect(derive(list, day(3)).done).toEqual([]);
+  });
+});

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 
-export const SCREENS = ['Today', 'Shop', 'Story', 'Settings'] as const;
+export const SCREENS = ['Today', 'Quests', 'Shop', 'Story', 'Settings'] as const;
 export type Screen = (typeof SCREENS)[number];
 export const hashOf = (screen: Screen) => `#${screen.toLowerCase()}`;
 const read = (): Screen => SCREENS.find((s) => hashOf(s) === window.location.hash) ?? 'Today';
