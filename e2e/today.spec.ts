@@ -96,6 +96,29 @@ test('each finished quest can be undone for 10 seconds', async ({ page }) => {
   await expect(page.getByRole('button', { name: /^Undo/ })).toHaveCount(0);
 });
 
+test('a step that could not be saved is saved later', async ({ page }) => {
+  await openGame(page);
+  await page.evaluate(() => {
+    const real = IDBDatabase.prototype.transaction;
+    IDBDatabase.prototype.transaction = function (names, mode, options) {
+      if (mode === 'readwrite') throw new DOMException('The disk is full.', 'QuotaExceededError');
+      return real.call(this, names, mode, options);
+    };
+    Object.assign(window, { freeSpace: () => { IDBDatabase.prototype.transaction = real; } });
+  });
+  await questButton(page, 'Train or walk 8,000 steps').click();
+  await expect(page.getByRole('status')).toContainText('not saved yet');
+  // The next step needs its own warning, because its message replaces the first one.
+  await page.clock.fastForward('00:11');
+  await questButton(page, 'Write 3 journal lines').click();
+  await expect(page.getByRole('status')).toContainText('not saved yet');
+  await page.evaluate(() => (window as unknown as { freeSpace(): void }).freeSpace());
+  await page.clock.fastForward('01:05');
+  await expect(page.getByRole('status')).toContainText('Everything is saved');
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Train or walk 8,000 steps is done' })).toBeVisible();
+});
+
 test('the panels open again after midnight', async ({ page }) => {
   await openGame(page, undefined, '2027-03-10T23:59:00+09:00');
   await questButton(page, 'Train or walk 8,000 steps').click();

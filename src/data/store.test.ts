@@ -14,7 +14,7 @@ test('a saved event is there after the store is opened again, and listeners hear
   const store = await openStore('save');
   const heard = vi.fn();
   store.subscribe(heard);
-  await store.save(rest('a'));
+  await store.save([rest('a')]);
   expect(heard).toHaveBeenCalledTimes(1);
   expect(await (await openStore('save')).all()).toEqual([rest('a')]);
 });
@@ -39,4 +39,16 @@ test('listeners hear about new events until they stop', async () => {
   stop();
   await store.add([rest('b')]);
   expect(heard).toHaveBeenCalledTimes(1);
+});
+
+test('a closed connection opens again and nothing is lost', async () => {
+  const store = await openStore('closed');
+  await store.save([rest('a')]);
+  const transaction = vi.spyOn(IDBDatabase.prototype, 'transaction');
+  const closed = () => { throw new DOMException('The database connection is closing.', 'InvalidStateError'); };
+  transaction.mockImplementationOnce(closed);
+  await store.save([rest('b')]);
+  transaction.mockImplementationOnce(closed);
+  expect((await store.all()).map((e) => e.id)).toEqual(['a', 'b']);
+  transaction.mockRestore();
 });

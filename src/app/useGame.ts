@@ -25,17 +25,41 @@ function merge(a: GameEvent[], b: GameEvent[]): GameEvent[] {
   return [...new Map([...b, ...a].map((e) => [e.id, e])).values()];
 }
 
-export function useGame(onSaveError: () => void): Game {
+const MINUTE = 60_000;
+
+/** `onSave(false)`: the last steps are not on the device yet. `onSave(true)`: they are now. */
+export function useGame(onSave: (ok: boolean) => void): Game {
   const [status, setStatus] = useState<Game['status']>('loading');
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [today, setToday] = useState(() => clock().today);
   const latest = useRef<GameEvent[]>([]);
   const store = useRef<EventStore | null>(null);
+  const unsaved = useRef<GameEvent[]>([]);
+  const trouble = useRef(false);
 
   const put = useCallback((list: GameEvent[]) => {
     latest.current = merge(latest.current, list);
     setEvents(latest.current);
   }, []);
+
+  /** Writes everything that is not on the device yet. Steps that fail wait for the next try. */
+  const save = useCallback(() => {
+    const list = unsaved.current;
+    if (list.length === 0) return;
+    store.current?.save(list).then(
+      () => {
+        unsaved.current = unsaved.current.filter((e) => !list.includes(e));
+        if (trouble.current && unsaved.current.length === 0) {
+          trouble.current = false;
+          onSave(true);
+        }
+      },
+      () => {
+        trouble.current = true;
+        onSave(false);
+      },
+    );
+  }, [onSave]);
 
   useEffect(() => {
     let closed = false;
@@ -54,6 +78,7 @@ export function useGame(onSaveError: () => void): Game {
     const wake = () => {
       if (document.visibilityState !== 'visible') return;
       newDay();
+      save();
       load().catch(() => {});
     };
     const start = async () => {
@@ -70,13 +95,15 @@ export function useGame(onSaveError: () => void): Game {
     newDay();
     void start();
     document.addEventListener('visibilitychange', wake);
+    const everyMinute = setInterval(save, MINUTE);
     return () => {
       closed = true;
       unsubscribe();
       clearTimeout(midnight);
+      clearInterval(everyMinute);
       document.removeEventListener('visibilitychange', wake);
     };
-  }, [put]);
+  }, [put, save]);
 
   const act = useCallback((action: Action): Outcome => {
     const c = clock();
@@ -89,9 +116,10 @@ export function useGame(onSaveError: () => void): Game {
     const gained = Object.keys(after.awards).length - Object.keys(before.awards).length;
     if (event.type === 'quest_done' && gained < 1) return { ok: false, reason: 'This quest is already done.' };
     put([event]);
-    store.current?.save(event).catch(onSaveError);
+    unsaved.current = [...unsaved.current, event];
+    save();
     return { ok: true, event, before, after };
-  }, [put, onSaveError]);
+  }, [put, save]);
 
   const addAll = useCallback(async (list: GameEvent[]) => {
     await store.current?.add(list);

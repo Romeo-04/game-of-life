@@ -40,8 +40,10 @@ export function App() {
   const motion = useStill();
   const { still } = motion;
   const [lastExport, setLastExport] = useState(() => localStorage.getItem(EXPORT_KEY));
-  const saveFailed = useCallback(() => tell('This device could not save your last step. Free some space, then try again.'), [tell]);
-  const game = useGame(saveFailed);
+  const onSave = useCallback((ok: boolean) => tell(ok
+    ? 'Everything is saved now.'
+    : 'Your last step is not saved yet. Keep this page open and free some space. The game tries again every minute.'), [tell]);
+  const game = useGame(onSave);
   const { pack, failed } = useArc(game.state.arc);
   const { state } = game;
 
