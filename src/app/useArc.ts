@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { type ArcPack, loadArc } from '../arcs/contract';
 import type { ArcId } from '../game/levels';
+import { keepArt } from './offline';
 
 /** The look of this arc. The old look stays until the new one is loaded. */
 export function useArc(id: ArcId): { pack: ArcPack | null; failed: boolean } {
@@ -14,6 +15,8 @@ export function useArc(id: ArcId): { pack: ArcPack | null; failed: boolean } {
         document.documentElement.dataset.arc = next.id;
         setPack(next);
         setFailed(false);
+        // Without a connection or free space the game still works, only the art can be missing.
+        keepArt(next).catch(() => {});
       },
       () => { if (!closed) setFailed(true); },
     );
