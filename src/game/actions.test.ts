@@ -46,6 +46,11 @@ test('rewards change only on the first day of a month', () => {
   expect(on('2027-04-02', start, { ...SAMPLE, quests: [] })).toBe('accepted');
 });
 
+test('a boss part can be logged for today and yesterday only', () => {
+  expect(finishBossPart(start, 0, '2027-03-09', C)).toMatchObject({ ok: true, event: { localDate: '2027-03-09' } });
+  expect(reason(finishBossPart(start, 0, '2027-03-08', C))).toBe('You can log for today or yesterday.');
+});
+
 test('a rest day is at most one year away, so a typing error cannot spoil the backup', () => {
   expect(reason(planRestDay(start, '2028-03-09', C))).toBe('accepted');
   for (const wrong of ['2028-03-11', '20277-03-10', '+020277-03-10', '']) {
@@ -64,9 +69,9 @@ test('a day has up to 3 planned quests', () => {
 });
 
 test('a boss part and a badge count once', () => {
-  expect(reason(finishBossPart(start, 1, C))).toBe('accepted');
-  expect(reason(finishBossPart({ ...start, bossPartsDone: [1] }, 1, C))).toBe('This part is already done.');
-  expect(reason(finishBossPart(derive([], C.today), 0, C))).toBe('There is no boss yet.');
+  expect(reason(finishBossPart(start, 1, C.today, C))).toBe('accepted');
+  expect(reason(finishBossPart({ ...start, bossPartsDone: [1] }, 1, C.today, C))).toBe('This part is already done.');
+  expect(reason(finishBossPart(derive([], C.today), 0, C.today, C))).toBe('There is no boss yet.');
   expect(reason(claimBadge(start, SAMPLE.badges[0]!, C))).toBe('accepted');
   expect(reason(claimBadge({ ...start, badges: ['day-one'] }, SAMPLE.badges[0]!, C))).toBe('You have this badge already.');
 });

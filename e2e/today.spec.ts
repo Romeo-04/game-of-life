@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { openGame, questButton, stat } from './game';
+import { openGame, PLAYED, questButton, stat } from './game';
 
 test('one tap finishes a quest and shows the level-up, Escape closes it', async ({ page }) => {
   await openGame(page);
@@ -72,6 +72,17 @@ test('weekly quests and boss parts can be finished', async ({ page }) => {
   await questButton(page, 'Build a small working demo').click();
   await page.keyboard.press('Escape');
   await expect(stat(page, 'INT')).toHaveAccessibleName('INT, Mind, level 4, 585 XP');
+});
+
+test('a boss part can be logged for yesterday', async ({ page }) => {
+  await openGame(page, PLAYED.filter((e) => e.localDate !== '2027-03-09'));
+  await expect(page.getByText('4 day streak')).toBeVisible();
+  await page.getByRole('radio', { name: 'Yesterday' }).check();
+  await page.getByRole('button', { name: 'Break part 1 of 5: Plan' }).click();
+  await page.waitForTimeout(700);
+  await page.getByRole('radio', { name: 'Today' }).check();
+  await page.getByRole('button', { name: 'Break part 2 of 5: Build' }).click();
+  await expect(page.getByText('6 day streak')).toBeVisible();
 });
 
 test('the panels open again after midnight', async ({ page }) => {

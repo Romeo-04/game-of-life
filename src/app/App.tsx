@@ -150,7 +150,7 @@ export function App() {
             <Today
               state={state} content={content} events={game.events} today={game.today} pack={pack} still={still}
               onFinish={(quest, date, area) => perform((x, c) => finishQuest(x, quest, date, c), quest.title, area)}
-              onBreak={(part, area) => perform((x, c) => finishBossPart(x, part, c), content.boss!.parts[part]!, area)}
+              onBreak={(part, date, area) => perform((x, c) => finishBossPart(x, part, date, c), content.boss!.parts[part]!, area)}
               onPlan={(ids) => quiet((x, c) => planDay(x, ids, c), 'Quests saved.')}
             />
           )}

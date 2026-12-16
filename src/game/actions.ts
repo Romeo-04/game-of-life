@@ -13,17 +13,21 @@ const accept = (c: Clock, payload: Payload, localDate = c.today): Result => ({
   event: { id: c.newId(), occurredAt: c.now, localDate, ...payload } as GameEvent,
 });
 
+const canLog = (localDate: string, c: Clock) => localDate === c.today || localDate === addDays(c.today, -1);
+const WRONG_DAY = 'You can log for today or yesterday.';
+
 export function finishQuest(s: GameState, quest: Quest, localDate: string, c: Clock): Result {
-  if (localDate !== c.today && localDate !== addDays(c.today, -1)) return refuse('You can log for today or yesterday.');
+  if (!canLog(localDate, c)) return refuse(WRONG_DAY);
   if (localDate === c.today && s.done.includes(quest.id)) return refuse('This quest is already done.');
   return accept(c, { type: 'quest_done', quest }, localDate);
 }
 
-export function finishBossPart(s: GameState, part: number, c: Clock): Result {
+export function finishBossPart(s: GameState, part: number, localDate: string, c: Clock): Result {
+  if (!canLog(localDate, c)) return refuse(WRONG_DAY);
   const boss = s.content?.boss;
   if (!boss) return refuse('There is no boss yet.');
   if (s.bossPartsDone.includes(part)) return refuse('This part is already done.');
-  return accept(c, { type: 'boss_part_done', boss, part });
+  return accept(c, { type: 'boss_part_done', boss, part }, localDate);
 }
 
 export function buyReward(s: GameState, reward: Reward, c: Clock): Result {

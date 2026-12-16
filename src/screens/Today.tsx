@@ -17,7 +17,7 @@ interface Props {
   pack: ArcPack;
   still: boolean;
   onFinish(quest: Quest, date: string, area: DOMRect): void;
-  onBreak(part: number, area: DOMRect): void;
+  onBreak(part: number, date: string, area: DOMRect): void;
   onPlan(questIds: string[]): void;
 }
 
@@ -71,7 +71,7 @@ export function Today(props: Props) {
           {(weekly.length > 0 || content.boss) && (
             <aside className="side" aria-label="Longer quests">
               {weekly.map((quest) => <SideQuest key={quest.id} label="Side story / weekly" {...finishProps(quest)} />)}
-              {content.boss && <BossCard boss={content.boss} state={state} onBreak={props.onBreak} />}
+              {content.boss && <BossCard boss={content.boss} done={state.bossPartsDone} xp={withBonus(content.boss.xp, day.streak.bonusPct)} onBreak={(part, area) => props.onBreak(part, date, area)} />}
             </aside>
           )}
         </div>
@@ -177,10 +177,10 @@ function SideQuest({ label, ...props }: FinishProps & { label: string }) {
   );
 }
 
-function BossCard({ boss, state, onBreak }: { boss: Boss; state: GameState; onBreak: Props['onBreak'] }) {
-  const done = state.bossPartsDone;
+interface BossProps { boss: Boss; done: number[]; xp: number; onBreak(part: number, area: DOMRect): void }
+
+function BossCard({ boss, done, xp, onBreak }: BossProps) {
   const next = boss.parts.findIndex((_, i) => !done.includes(i));
-  const xp = withBonus(boss.xp, state.streak.bonusPct);
   return (
     <article className="boss" data-panel>
       <p className="eyebrow">Boss / {next < 0 ? 'defeated' : 'in progress'}</p>
