@@ -162,6 +162,16 @@ test('own rewards change only on the first day of a month', async ({ page }) => 
   await expect(page.getByRole('status')).toContainText('first day of a month');
 });
 
+test('a changed sample still takes the first own rewards on any day', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Quests');
+  await page.getByRole('button', { name: 'Remove Read 20 pages' }).click();
+  await go(page, 'Settings');
+  await upload(page, 'Import game content', JSON.stringify(MINE));
+  await expect(page.getByRole('status')).toContainText('Game content imported');
+  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+});
+
 test('the motion setting stays after a reload', async ({ page }) => {
   await openGame(page);
   await go(page, 'Settings');

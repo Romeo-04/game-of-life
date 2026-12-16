@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { Content, GameEvent } from '../game/types';
-import { isSampleGame, SAMPLE } from './sample';
+import { hasOwnRewards, isSampleGame, SAMPLE } from './sample';
 
 const OWN: Content = { ...SAMPLE, playerName: 'MIRA VALE' };
 const set = (id: string, content: Content): GameEvent => ({ id, occurredAt: '2027-03-01T08:00:00.000Z', localDate: '2027-03-01', type: 'content_set', content });
@@ -18,4 +18,9 @@ test('a sample game with a changed quest is the player\'s own game', () => {
   const at = { occurredAt: '2027-03-02T08:00:00.000Z', localDate: '2027-03-02' };
   expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'quest_set', quest: { ...SAMPLE.quests[0]!, id: 'mine' } }])).toBe(false);
   expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'quest_removed', questId: 'read' }])).toBe(false);
+});
+
+test('the sample rewards are not own rewards', () => {
+  expect(hasOwnRewards([set('a', SAMPLE)])).toBe(false);
+  expect(hasOwnRewards([set('a', SAMPLE), set('b', { ...SAMPLE, rewards: [] })])).toBe(true);
 });

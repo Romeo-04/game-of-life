@@ -34,3 +34,9 @@ export function isSampleGame(events: GameEvent[]): boolean {
   const contents = events.flatMap((e) => (e.type === 'content_set' ? [e.content] : []));
   return contents.length > 0 && contents.every((c) => keyOf(c) === keyOf(SAMPLE));
 }
+
+/** The first rewards of the player's own can come in on any day, also after a start with the sample. */
+export function hasOwnRewards(events: GameEvent[]): boolean {
+  const sample = JSON.stringify(SAMPLE.rewards);
+  return events.some((e) => e.type === 'content_set' && JSON.stringify(e.content.rewards) !== sample);
+}

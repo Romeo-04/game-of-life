@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type ArcPack, loadArc, type SceneData } from '../arcs/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
-import { isSampleGame, SAMPLE } from '../data/sample';
+import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
 import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, type QuestDraft, removeQuest, saveQuest, setContent, undo, undoAll } from '../game/actions';
 import { PLAN_SIZE } from '../game/derive';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
@@ -134,7 +134,7 @@ export function App() {
     return `Backup imported. It has ${events.length} events.`;
   });
   const importContent = (text: string) => importFile(async () => {
-    const result = setContent(isSampleGame(game.events) ? { ...state, content: null } : state, readContent(text), clock());
+    const result = setContent(hasOwnRewards(game.events) ? state : { ...state, content: null }, readContent(text), clock());
     if (!result.ok) throw new BackupError(result.reason);
     await game.addAll([result.event, ...withoutSample([result.event])]);
     return 'Game content imported.';
