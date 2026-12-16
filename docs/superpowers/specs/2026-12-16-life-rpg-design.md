@@ -88,6 +88,7 @@ tap -> event -> saved on the device -> derive() -> screen + scene
 | Screen | Purpose |
 |---|---|
 | Today | Hero panel, four stats, three chosen daily panels, weekly quest, boss. One tap finishes a panel. Undo stays for 10 seconds. |
+| Quests | Every quest in one place: add, edit, remove, and choose up to three daily quests for Today. Undo stays for 10 seconds. Added 2026-12-17. |
 | Shop | Rewards as collectible panels. Says how many coins are missing. |
 | Story | Arc gallery (locked arcs are black panels), badges, weekly recap that can be copied as text. |
 | Settings | Login, import content, export a backup, replay scenes, reduce motion. |

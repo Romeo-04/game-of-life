@@ -40,22 +40,6 @@ test('a second quest can be finished while the first scene plays', async ({ page
   await expect(stat(page, 'WIS')).toHaveAccessibleName('WIS, Spirit, level 2, 130 XP');
 });
 
-test('the player chooses other quests and they stay after a reload', async ({ page }) => {
-  await openGame(page);
-  await page.getByRole('button', { name: 'Change quests' }).click();
-  const choice = (name: string) => page.getByRole('checkbox', { name });
-  await expect(choice('Message one friend')).toBeDisabled();
-  await choice('Read 20 pages').uncheck();
-  await choice('Write 3 journal lines').uncheck();
-  await choice('Message one friend').check();
-  await choice('Finish one course chapter').check();
-  await page.getByRole('button', { name: 'Save quests' }).click();
-  await expect(questButton(page, 'Message one friend')).toBeVisible();
-  await page.reload();
-  await expect(questButton(page, 'Finish one course chapter')).toBeVisible();
-  await expect(questButton(page, 'Read 20 pages')).toHaveCount(0);
-});
-
 test('the player can log a quest for yesterday', async ({ page }) => {
   await openGame(page);
   await page.getByRole('radio', { name: 'Yesterday' }).check();

@@ -76,7 +76,7 @@ main { max-width: 1600px; margin: auto; padding: 18px 42px 90px; }
 .section-title h2 { font-size: 34px; line-height: 1; rotate: -2deg; }
 .rule { flex: 1; height: 1px; background: var(--line); }
 .count { font: 13px var(--mono); color: var(--edge); }
-.text-button { min-height: 44px; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 5px; }
+.text-button { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; text-decoration-color: var(--edge); text-underline-offset: 5px; }
 .switch { display: flex; }
 .switch label { position: relative; cursor: pointer; }
 .switch input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
@@ -121,16 +121,9 @@ main { max-width: 1600px; margin: auto; padding: 18px 42px 90px; }
 .boss-meta { display: flex; justify-content: space-between; margin-bottom: 12px; font: 13px var(--mono); }
 .boss .finish-small { width: 100%; }
 .milestones { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
-.picker { display: grid; gap: 16px; margin-bottom: 26px; padding: 20px 24px; background: var(--raised); }
-.picker fieldset { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 0 28px; }
-.picker legend { margin-bottom: 8px; color: var(--muted); }
-.picker label { display: flex; align-items: center; gap: 12px; min-height: 46px; border-bottom: 1px solid var(--line); }
-.picker label:has(:disabled) { color: var(--muted); }
-.picker small { margin-left: auto; font: 13px var(--mono); white-space: nowrap; }
-.picker .finish { max-width: 260px; }
 input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); flex: none; }
 
-/* Shop, Story, Settings */
+/* Quests, Shop, Story, Settings */
 .topbar nav { display: flex; align-self: stretch; gap: 30px; margin-left: 40px; }
 .topbar nav a { display: grid; place-items: center; border-bottom: 3px solid transparent; color: var(--muted); font-weight: 700; font-size: 16px; letter-spacing: 1.5px; text-transform: uppercase; text-decoration: none; }
 .topbar nav [aria-current] { color: var(--ink); border-color: var(--edge); }
@@ -138,7 +131,34 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); f
 .screen-head h1 { font-size: clamp(60px, 7vw, 104px); line-height: 0.9; rotate: -3deg; transform-origin: left; }
 .screen-head h1 span { color: var(--edge); }
 .screen-head p { margin-top: 18px; max-width: 520px; text-wrap: pretty; }
-.rewards, .arcs, .badges, .rests { margin: 0; padding: 0; list-style: none; }
+.quests-head { padding-top: 22px; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 24px; }
+.quests-head .finish { width: 230px; }
+.quest-group { margin-bottom: 44px; }
+.group-note { font: 13px var(--mono); color: var(--muted); }
+.quest-list li { display: flex; align-items: center; gap: 8px 22px; min-height: 84px; padding: 10px 20px 10px 0; border-bottom: 1px solid var(--line); }
+.quest-list img { align-self: stretch; flex: none; width: 104px; height: 68px; object-fit: cover; object-position: 50% 18%; clip-path: polygon(12% 0, 100% 0, 88% 100%, 0 100%); filter: grayscale(1) brightness(0.7); opacity: 0.6; transition: filter 0.3s, opacity 0.3s; }
+.quest-list [data-on] img { filter: none; opacity: 1; }
+.quest-line { flex: 1; min-width: 0; }
+.quest-line h3 { font-size: 26px; line-height: 1.05; overflow-wrap: anywhere; }
+.quest-line p { margin-top: 5px; font: 13px var(--mono); color: var(--muted); }
+.quest-line b { font-weight: 400; color: var(--edge); }
+.quest-list .check:has(:disabled) { color: var(--muted); }
+.quest-tools { display: flex; gap: 22px; }
+.quest-form { width: min(560px, calc(100vw - 28px)); max-height: calc(100dvh - 28px); padding: 26px 30px 30px; border: 1px solid var(--edge); overflow-y: auto; color: var(--ink); background: var(--page); }
+.quest-form::backdrop { background: #000000b8; }
+.quest-form form { display: grid; gap: 20px; }
+.quest-form h2 { font-size: 44px; line-height: 1; }
+.field { display: grid; gap: 8px; }
+.field input { min-height: 52px; padding: 0 14px; border: 1px solid var(--muted); background: var(--raised); font-size: 20px; }
+.field input::placeholder { color: var(--muted); opacity: 1; }
+.problem { margin-top: -10px; font-weight: 700; }
+.problem::before { content: '! '; color: var(--edge); }
+.quest-form .switch { flex-wrap: wrap; gap: 8px; }
+.quest-form legend { margin-bottom: 8px; }
+.quest-form .switch span { border: 1px solid var(--line); }
+.quest-form .switch :checked + span { border-color: var(--edge); background: var(--edge); color: var(--on-edge); font-weight: 700; }
+.form-end { display: flex; gap: 12px; margin-top: 6px; }
+.rewards, .arcs, .badges, .rests, .quest-list { margin: 0; padding: 0; list-style: none; }
 .rewards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(250px, 44%), 1fr)); gap: 34px 26px; }
 .reward { display: flex; flex-direction: column; padding: 10px 14px 16px; border: 1px solid var(--muted); background: var(--raised); box-shadow: 7px 8px #000; rotate: -1.5deg; }
 .reward:nth-child(even) { rotate: 1.5deg; translate: 0 14px; }
@@ -230,7 +250,7 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); f
   .section-title .rule { display: none; }
   .section-title h2 { font-size: 36px; }
   .section-title:has(.switch) h2 { width: 100%; }
-  .switch { margin-left: -14px; }
+  .section-title .switch { margin-left: -14px; }
   .count { margin-left: auto; }
   .daily { flex-direction: column; gap: 22px; }
   .quest { flex: none; height: 300px; }
@@ -241,7 +261,14 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); f
   .notices { bottom: calc(76px + env(safe-area-inset-bottom)); width: calc(100vw - 28px); }
   .topbar nav { position: fixed; z-index: 8; inset: auto 0 0; height: calc(64px + env(safe-area-inset-bottom)); margin: 0; padding: 0 8px env(safe-area-inset-bottom); gap: 0; border-top: 1px solid var(--line); background: var(--page); }
   .topbar nav a { flex: 1; border-bottom: 0; border-top: 3px solid transparent; letter-spacing: 0.5px; }
+  .topbar nav a { font-size: 15px; }
   .screen-head { margin: 22px 0 34px; }
+  .quests-head { padding-top: 10px; }
+  .quests-head .finish { width: 100%; }
+  .quest-list li { flex-wrap: wrap; padding: 14px 0 6px; }
+  .quest-list img { width: 84px; height: 56px; }
+  .quest-line { flex-basis: calc(100% - 106px); }
+  .quest-tools { margin-left: auto; }
   .rewards { gap: 30px 16px; }
   .reward-price { height: 108px; font-size: 60px; }
   .reward h2 { font-size: 24px; }

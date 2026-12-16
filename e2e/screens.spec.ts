@@ -173,7 +173,7 @@ test('the motion setting stays after a reload', async ({ page }) => {
 
 test('no screen is wider than the display', async ({ page }) => {
   await openGame(page);
-  for (const name of ['Shop', 'Story', 'Settings']) {
+  for (const name of ['Quests', 'Shop', 'Story', 'Settings']) {
     await go(page, name);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);

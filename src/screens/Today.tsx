@@ -3,11 +3,9 @@ import type { ArcPack } from '../arcs/contract';
 import { addDays } from '../game/dates';
 import { derive, withBonus } from '../game/derive';
 import { ARC_FROM_LEVEL, levelProgress } from '../game/levels';
-import { type Boss, type Content, type GameEvent, type GameState, type Quest, type Stat, STATS } from '../game/types';
+import { type Boss, type Content, type GameEvent, type GameState, type Quest, STATS } from '../game/types';
+import { STAT_NAMES } from './names';
 import { Switch } from './Switch';
-
-const STAT_NAMES: Record<Stat, string> = { INT: 'Mind', STR: 'Body', CHA: 'Social', WIS: 'Spirit' };
-const PLAN_SIZE = 3;
 
 interface Props {
   state: GameState;
@@ -18,7 +16,6 @@ interface Props {
   still: boolean;
   onFinish(quest: Quest, date: string, area: DOMRect): void;
   onBreak(part: number, date: string, area: DOMRect): void;
-  onPlan(questIds: string[]): void;
 }
 
 /** The panel around the button that was used. */
@@ -27,9 +24,8 @@ function areaOf(e: MouseEvent<HTMLElement>): DOMRect {
 }
 
 export function Today(props: Props) {
-  const { state, content, events, today, pack, still, onPlan } = props;
+  const { state, content, events, today, pack, still } = props;
   const [late, setLate] = useState(false);
-  const [choosing, setChoosing] = useState(false);
   const date = late ? addDays(today, -1) : today;
   const day = useMemo(() => (late ? derive(events, date) : state), [late, events, date, state]);
 
@@ -53,20 +49,13 @@ export function Today(props: Props) {
           <h2 id="quest-title">Ink your next move</h2>
           <Switch label="Log quests for" options={['Today', 'Yesterday']} value={late ? 'Yesterday' : 'Today'} onChange={(v) => setLate(v === 'Yesterday')} />
           <span className="rule" />
-          <button type="button" className="text-button" aria-expanded={choosing} onClick={() => setChoosing(!choosing)}>Change quests</button>
+          <a className="text-button" href="#quests">Change quests</a>
           <span className="count">{inked} / {daily.length} inked</span>
         </div>
-        {choosing && (
-          <QuestPicker
-            quests={content.quests.filter((q) => q.cadence === 'daily')}
-            plan={state.plan}
-            onSave={(ids) => { onPlan(ids); setChoosing(false); }}
-          />
-        )}
         <div className="quest-layout">
           <div className="daily">
             {daily.map((quest, i) => <QuestPanel key={quest.id} index={i + 1} pack={pack} {...finishProps(quest)} />)}
-            {daily.length === 0 && <p className="empty">No quests for today. Use “Change quests” to choose up to {PLAN_SIZE}.</p>}
+            {daily.length === 0 && <p className="empty">No quests for today. Use “Change quests” to add or choose some.</p>}
           </div>
           {(weekly.length > 0 || content.boss) && (
             <aside className="side" aria-label="Longer quests">
@@ -193,24 +182,5 @@ function BossCard({ boss, done, xp, onBreak }: BossProps) {
         </button>
       )}
     </article>
-  );
-}
-
-function QuestPicker({ quests, plan, onSave }: { quests: Quest[]; plan: string[]; onSave(ids: string[]): void }) {
-  const [chosen, setChosen] = useState(plan);
-  const toggle = (id: string) => setChosen(chosen.includes(id) ? chosen.filter((x) => x !== id) : [...chosen, id]);
-  return (
-    <form className="picker" onSubmit={(e) => { e.preventDefault(); onSave(chosen); }}>
-      <fieldset>
-        <legend>Choose up to {PLAN_SIZE} daily quests</legend>
-        {quests.map((q) => (
-          <label key={q.id}>
-            <input type="checkbox" checked={chosen.includes(q.id)} disabled={chosen.length >= PLAN_SIZE && !chosen.includes(q.id)} onChange={() => toggle(q.id)} />
-            <span>{q.title}</span><small aria-hidden="true">{q.stat} +{q.xp}</small>
-          </label>
-        ))}
-      </fieldset>
-      <button type="submit" className="finish">Save quests</button>
-    </form>
   );
 }
