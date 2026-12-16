@@ -57,3 +57,13 @@ export function setContent(s: GameState, content: Content, c: Clock): Result {
 export function undo(eventId: string, c: Clock): Result {
   return accept(c, { type: 'voided', targetId: eventId });
 }
+
+/** Undoes every event that is not in `keep`. The history stays. */
+export function undoAll(events: GameEvent[], keep: GameEvent[], c: Clock): GameEvent[] {
+  const skip = new Set(keep.map((e) => e.id));
+  for (const e of events) if (e.type === 'voided') skip.add(e.id).add(e.targetId);
+  return events.flatMap((e) => {
+    const result = undo(e.id, c);
+    return skip.has(e.id) || !result.ok ? [] : [result.event];
+  });
+}

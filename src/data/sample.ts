@@ -25,3 +25,9 @@ export const SAMPLE: Content = {
     { id: 'bookworm', name: 'Bookworm', stat: 'INT' },
   ],
 };
+
+/** A player who leaves the sample starts their own game from zero. */
+export function isSample(content: Content | null): boolean {
+  const key = (c: Content) => [c.playerName, ...c.quests.map((q) => q.id)].join();
+  return content !== null && key(content) === key(SAMPLE);
+}

@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { SAMPLE } from '../data/sample';
-import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, setContent, undo, type Clock, type Result } from './actions';
+import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, setContent, undo, undoAll, type Clock, type Result } from './actions';
 import { derive } from './derive';
 import type { GameEvent, GameState, Reward } from './types';
 
@@ -66,4 +66,13 @@ test('a boss part and a badge count once', () => {
 
 test('undo points to the event it removes', () => {
   expect(undo('e1', C)).toMatchObject({ ok: true, event: { type: 'voided', targetId: 'e1' } });
+});
+
+test('undoAll undoes every event that is not kept or undone already', () => {
+  let id = 0;
+  const c: Clock = { ...C, newId: () => `undo-${(id += 1)}` };
+  const list = ['a', 'b', 'c'].map((name): GameEvent => ({ ...setUp, id: name }));
+  const undone: GameEvent = { ...setUp, id: 'd', type: 'voided', targetId: 'b' };
+  const result = undoAll([...list, undone], [list[2]!], c);
+  expect(result).toEqual([{ id: 'undo-1', occurredAt: C.now, localDate: C.today, type: 'voided', targetId: 'a' }]);
 });
