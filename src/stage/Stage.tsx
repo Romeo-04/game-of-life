@@ -14,6 +14,8 @@ export interface SceneRequest {
 export interface StageHandle {
   /** Plays one scene. A new scene ends the scene before it. */
   play(request: SceneRequest): Promise<void>;
+  /** Ends the scene that plays now. */
+  stop(): void;
 }
 
 /** The second tap of a double tap must not skip the scene. */
@@ -29,6 +31,7 @@ export function Stage({ ref }: { ref: Ref<StageHandle> }) {
   const skip = () => running.current?.abort();
 
   useImperativeHandle(ref, () => ({
+    stop: skip,
     async play({ kind, pack, data, reduced, label, area }) {
       const box = dialog.current!;
       running.current?.abort();
@@ -37,6 +40,8 @@ export function Stage({ ref }: { ref: Ref<StageHandle> }) {
       running.current = controller;
       const small = kind === 'questClear' && area !== undefined;
       const stage = small ? panel.current! : page.current!;
+      // The scene keeps its own colours and fonts over a page with another look.
+      stage.dataset.arc = box.dataset.arc = pack.id;
       if (small) {
         Object.assign(stage.style, {
           left: `${area.left + window.scrollX}px`, top: `${area.top + window.scrollY}px`,
