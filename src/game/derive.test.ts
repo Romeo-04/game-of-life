@@ -123,6 +123,21 @@ test('the boss gives its XP when the last part is done', () => {
   expect(derive([...parts, bossPart(day(1), 1)], day(1))).toMatchObject({ coins: 600, bossPartsDone: [0, 1, 2] });
 });
 
+test('a boss pays once, also when it gets another part later', () => {
+  const longer = { ...BOSS, parts: ['a', 'b', 'c', 'd'] };
+  const won = [content(day(1)), ...[0, 1, 2].map((p) => bossPart(day(1), p)), content(day(2), { boss: longer })];
+  expect(derive(won, day(2))).toMatchObject({ coins: 600, bossPartsDone: [0, 1, 2, 3] });
+  const extra: GameEvent = { ...base(day(3)), type: 'boss_part_done', boss: longer, part: 3 };
+  expect(derive([...won, extra], day(3)).coins).toBe(600);
+});
+
+test('a boss that loses its open parts is defeated and pays', () => {
+  const shorter = { ...BOSS, parts: ['a', 'b'] };
+  const edit = content(day(2), { boss: shorter });
+  expect(derive([content(day(1)), bossPart(day(1), 0), bossPart(day(1), 1), edit], day(2))).toMatchObject({ coins: 600, bossPartsDone: [0, 1] });
+  expect(derive([content(day(1)), bossPart(day(1), 0), bossPart(day(1), 2), edit], day(2))).toMatchObject({ coins: 0, bossPartsDone: [0] });
+});
+
 test('an undone quest can be done again', () => {
   const first = quest(day(1));
   const s = derive([first, undo(day(1), first.id)], day(1));

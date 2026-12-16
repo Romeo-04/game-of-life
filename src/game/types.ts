@@ -41,6 +41,7 @@ export interface GameState {
   done: string[];
   /** Up to 3 daily quest ids for today. */
   plan: string[];
+  /** All parts when the boss is beaten. */
   bossPartsDone: number[];
   badges: string[];
   /** By event id. An event with no entry gave no XP. */

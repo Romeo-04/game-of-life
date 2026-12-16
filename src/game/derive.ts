@@ -1,6 +1,6 @@
 import { addDays, weekStart } from './dates';
 import { arcFor, levelFor } from './levels';
-import { type BonusPct, type Content, type GameEvent, type GameState, type Quest, type Stat, STATS } from './types';
+import { type BonusPct, type Boss, type Content, type GameEvent, type GameState, type Quest, type Stat, STATS } from './types';
 
 const BADGE_XP = 50;
 const REST_XP = 10;
@@ -44,6 +44,7 @@ export function derive(events: GameEvent[], today: string): GameState {
   const restPaid = new Set<string>();
   const badges = new Set<string>();
   const bossParts = new Map<string, Set<number>>();
+  const beaten = new Set<string>();
   const streak = { days: 0, last: '', bonusPct: 0 as BonusPct };
   let content: Content | null = null;
   let planned: string[] | null = null;
@@ -67,6 +68,13 @@ export function derive(events: GameEvent[], today: string): GameState {
     xp[stat] += amount;
     awards[event.id] = { xp: amount, stat };
   };
+  /** Each boss pays once. A later edit of its parts cannot pay again. */
+  const payBoss = (event: GameEvent, boss: Boss) => {
+    const parts = bossParts.get(boss.id);
+    if (beaten.has(boss.id) || !boss.parts.every((_, i) => parts?.has(i))) return;
+    beaten.add(boss.id);
+    award(event, boss.stat, withBonus(boss.xp, bonusOn(event.localDate)));
+  };
 
   for (const e of active) {
     switch (e.type) {
@@ -83,7 +91,7 @@ export function derive(events: GameEvent[], today: string): GameState {
         if (parts.has(e.part)) break;
         bossParts.set(e.boss.id, parts.add(e.part));
         countDay(e.localDate);
-        if (parts.size === e.boss.parts.length) award(e, e.boss.stat, withBonus(e.boss.xp, streak.bonusPct));
+        payBoss(e, e.boss);
         break;
       }
       case 'rest_day':
@@ -101,6 +109,8 @@ export function derive(events: GameEvent[], today: string): GameState {
         break;
       case 'content_set':
         content = e.content;
+        // An edit can remove the last open parts.
+        if (content.boss) payBoss(e, content.boss);
         break;
       case 'day_planned':
         planned = e.questIds;
@@ -122,7 +132,7 @@ export function derive(events: GameEvent[], today: string): GameState {
     streak: { days: streak.days, bonusPct: bonusOn(today) },
     done: [...new Set(active.flatMap((e) => (e.type === 'quest_done' && questKeys.has(questKey(e.quest, today)) ? [e.quest.id] : [])))],
     plan: ((planned as string[] | null) ?? dailyIds).filter((id) => dailyIds.includes(id)).slice(0, PLAN_SIZE),
-    bossPartsDone: [...(bossParts.get(boss?.id ?? '') ?? [])].toSorted((a, b) => a - b),
+    bossPartsDone: boss ? boss.parts.flatMap((_, i) => (beaten.has(boss.id) || bossParts.get(boss.id)?.has(i) ? [i] : [])) : [],
     badges: [...badges],
     awards,
   };
