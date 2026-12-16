@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { type ArcPack, loadArc, type SceneData } from '../arcs/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
 import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
-import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, type QuestDraft, removeQuest, saveQuest, setContent, undo, undoAll } from '../game/actions';
+import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, saveQuest, setContent, startGame, undo, undoAll } from '../game/actions';
 import { PLAN_SIZE } from '../game/derive';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
 import { FileButton } from '../screens/FileButton';
+import { NameForm } from '../screens/NameForm';
 import { Quests } from '../screens/Quests';
 import { Settings } from '../screens/Settings';
 import { Shop } from '../screens/Shop';
@@ -139,6 +140,27 @@ export function App() {
     await game.addAll([result.event, ...withoutSample([result.event])]);
     return 'Game content imported.';
   });
+  const sampleGame = isSampleGame(game.events);
+  /** Starts the player's own game, or gives it a new name. The answer is the problem, if there is one. */
+  const nameGame = async (name: string): Promise<string | null> => {
+    if (state.content && !sampleGame) {
+      const outcome = game.act((x, c) => namePlayer(x, name, c));
+      if (!outcome.ok) return outcome.reason;
+      tell(`Your name is now ${outcome.after.content?.playerName}.`, outcome.event.id);
+      return null;
+    }
+    const result = startGame(name, SAMPLE, clock());
+    if (!result.ok) return result.reason;
+    if (isSampleGame([result.event])) return 'This is the name of the sample player. Choose another one.';
+    try {
+      await game.addAll([result.event, ...withoutSample([result.event])]);
+    } catch {
+      return 'This device could not save the game. Nothing was changed.';
+    }
+    window.location.hash = hashOf('Today');
+    tell('Your game starts now. Open Quests to make the quests your own.');
+    return null;
+  };
   const exportFile = () => {
     const link = document.createElement('a');
     link.href = URL.createObjectURL(new Blob([exportBackup(game.events)], { type: 'application/json' }));
@@ -182,7 +204,7 @@ export function App() {
           )}
         </header>
         <main>
-          {!content && <Welcome pack={pack} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup} />}
+          {!content && <Welcome pack={pack} onName={nameGame} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup} />}
           {content && screen === 'Today' && (
             // A new day starts in the Today view.
             <Today
@@ -217,6 +239,7 @@ export function App() {
             <Settings
               events={game.events} today={game.today} lastExport={lastExport} still={motion.chosen} onStill={motion.choose}
               onRest={(date) => quiet((x, c) => planRestDay(x, date, c), `Rest day planned for ${date}.`)}
+              playerName={sampleGame ? null : content.playerName} onName={nameGame}
               onCancelRest={takeBack} onExport={exportFile} onBackup={importBackup} onContent={importContent}
             />
           )}
@@ -252,17 +275,18 @@ function Message({ title, text }: { title: string; text: string }) {
   return <main className="message"><h1>{title}</h1><p>{text}</p></main>;
 }
 
-interface WelcomeProps { pack: ArcPack; onSample(): void; onContent(text: string): void; onBackup(text: string): void }
+interface WelcomeProps { pack: ArcPack; onName(name: string): Promise<string | null>; onSample(): void; onContent(text: string): void; onBackup(text: string): void }
 
-function Welcome({ pack, onSample, onContent, onBackup }: WelcomeProps) {
+function Welcome({ pack, onName, onSample, onContent, onBackup }: WelcomeProps) {
   return (
     <section className="welcome">
       <img src={pack.art.hero} alt="" />
       <div className="welcome-copy">
         <h1>Your life. <span>In ink.</span></h1>
         <p>Finish real tasks. Level up four stats. Spend the coins on real rewards.</p>
-        <button type="button" className="finish" onClick={onSample}><span>Play with the sample</span><span aria-hidden="true">↗</span></button>
+        <NameForm action="Start my game" main onName={onName} />
         <div className="row">
+          <button type="button" className="finish-small" onClick={onSample}>Play with the sample</button>
           <FileButton label="Import game content" onFile={onContent} />
           <FileButton label="Import a backup" onFile={onBackup} />
         </div>

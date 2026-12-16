@@ -2,13 +2,17 @@ import { useState } from 'react';
 import { addDays } from '../game/dates';
 import type { GameEvent } from '../game/types';
 import { FileButton } from './FileButton';
+import { NameForm } from './NameForm';
 
 interface Props {
   events: GameEvent[];
   today: string;
   lastExport: string | null;
+  /** `null` in the sample game. */
+  playerName: string | null;
   still: boolean;
   onStill(on: boolean): void;
+  onName(name: string): Promise<string | null>;
   onRest(date: string): void;
   onCancelRest(eventId: string): void;
   onExport(): void;
@@ -17,7 +21,7 @@ interface Props {
 }
 
 export function Settings(props: Props) {
-  const { events, today, lastExport, still, onStill, onRest, onCancelRest, onExport, onBackup, onContent } = props;
+  const { events, today, lastExport, playerName, still, onStill, onName, onRest, onCancelRest, onExport, onBackup, onContent } = props;
   const [date, setDate] = useState(today);
   const undone = new Set(events.flatMap((e) => (e.type === 'voided' ? [e.targetId] : [])));
   const rests = events.filter((e) => e.type === 'rest_day' && e.localDate >= today && !undone.has(e.id));
@@ -49,8 +53,13 @@ export function Settings(props: Props) {
           <p className="gain">Last export: {lastExport ?? 'never'}</p>
         </section>
         <section>
+          <h2>Your player</h2>
+          <p>{playerName === null ? 'You play the sample now. Your own game starts from zero, with quests that you can change.' : 'A new name keeps your progress.'}</p>
+          <NameForm key={playerName} name={playerName ?? ''} action={playerName === null ? 'Start my game' : 'Save name'} onName={onName} />
+        </section>
+        <section>
           <h2>Your content</h2>
-          <p>Quests, rewards, badges and the boss come from your own file. If you play the sample now, your own game starts from zero.</p>
+          <p>A file can bring in all your quests, rewards, badges and the boss at once. It replaces the ones you have now.{playerName === null && ' Your own game then starts from zero.'}</p>
           <FileButton label="Import game content" onFile={onContent} />
         </section>
         <section>

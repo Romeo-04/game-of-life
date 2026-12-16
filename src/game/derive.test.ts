@@ -165,6 +165,15 @@ describe('plan for today', () => {
   });
 });
 
+test('a new player name changes only the name, and undo gives the old one back', () => {
+  const list: GameEvent[] = [content(day(1)), quest(day(1), { id: 'q1' })];
+  const named: GameEvent = { ...base(day(2)), type: 'player_named', name: 'MIRA VALE' };
+  const old = derive(list, day(2));
+  expect(derive([...list, named], day(2))).toEqual({ ...old, content: { ...old.content, playerName: 'MIRA VALE' } });
+  expect(derive([...list, named, undo(day(2), named.id)], day(2))).toEqual(old);
+  expect(derive([named], day(2)).content).toBeNull();
+});
+
 describe('quest changes', () => {
   const set = (date: string, quest: Quest): GameEvent => ({ ...base(date), type: 'quest_set', quest });
   const remove = (date: string, questId: string): GameEvent => ({ ...base(date), type: 'quest_removed', questId });
