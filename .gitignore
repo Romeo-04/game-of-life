@@ -1,0 +1,7 @@
+# Personal data. This repository is public.
+/private/
+
+# Secrets
+.env
+.env.*
+!.env.example
