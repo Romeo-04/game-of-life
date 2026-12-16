@@ -1,0 +1,59 @@
+import { addDays } from './dates';
+import type { Badge, Content, GameEvent, GameState, Quest, Reward } from './types';
+
+export type Result = { ok: true; event: GameEvent } | { ok: false; reason: string };
+/** The only place where an action gets the time and a new id, so the rules stay testable. */
+export interface Clock { now: string; today: string; newId: () => string }
+
+type Payload = GameEvent extends infer E ? (E extends GameEvent ? Omit<E, 'id' | 'occurredAt' | 'localDate'> : never) : never;
+
+const refuse = (reason: string): Result => ({ ok: false, reason });
+const accept = (c: Clock, payload: Payload, localDate = c.today): Result => ({
+  ok: true,
+  event: { id: c.newId(), occurredAt: c.now, localDate, ...payload } as GameEvent,
+});
+
+export function finishQuest(s: GameState, quest: Quest, localDate: string, c: Clock): Result {
+  if (localDate !== c.today && localDate !== addDays(c.today, -1)) return refuse('You can log for today or yesterday.');
+  if (localDate === c.today && s.done.includes(quest.id)) return refuse('This quest is already done.');
+  return accept(c, { type: 'quest_done', quest }, localDate);
+}
+
+export function finishBossPart(s: GameState, part: number, c: Clock): Result {
+  const boss = s.content?.boss;
+  if (!boss) return refuse('There is no boss yet.');
+  if (s.bossPartsDone.includes(part)) return refuse('This part is already done.');
+  return accept(c, { type: 'boss_part_done', boss, part });
+}
+
+export function buyReward(s: GameState, reward: Reward, c: Clock): Result {
+  const missing = reward.price - s.coins;
+  if (missing > 0) return refuse(`You need ${missing} more ${missing === 1 ? 'coin' : 'coins'}.`);
+  return accept(c, { type: 'reward_bought', reward });
+}
+
+export function claimBadge(s: GameState, badge: Badge, c: Clock): Result {
+  if (s.badges.includes(badge.id)) return refuse('You have this badge already.');
+  return accept(c, { type: 'badge_earned', badge });
+}
+
+export function planDay(_s: GameState, questIds: string[], c: Clock): Result {
+  if (questIds.length > 3) return refuse('Choose up to 3 quests.');
+  return accept(c, { type: 'day_planned', questIds });
+}
+
+export function planRestDay(_s: GameState, localDate: string, c: Clock): Result {
+  if (localDate < c.today) return refuse('Plan a rest day for today or later.');
+  return accept(c, { type: 'rest_day' }, localDate);
+}
+
+export function setContent(s: GameState, content: Content, c: Clock): Result {
+  const list = (rewards: Reward[]) => rewards.map((r) => `${r.id}|${r.name}|${r.price}`).toSorted().join('\n');
+  const changed = s.content !== null && list(s.content.rewards) !== list(content.rewards);
+  if (changed && !c.today.endsWith('-01')) return refuse('Rewards can change only on the first day of a month.');
+  return accept(c, { type: 'content_set', content });
+}
+
+export function undo(eventId: string, c: Clock): Result {
+  return accept(c, { type: 'voided', targetId: eventId });
+}
