@@ -43,7 +43,7 @@
 .edge-strips { position: absolute; inset: 0; display: flex; gap: 6px; }
 .edge-strip { position: relative; flex: 1; overflow: hidden; margin: 0 -2.5%; clip-path: polygon(16% 0, 100% 0, 84% 100%, 0 100%); background: var(--page); }
 .edge-strip img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 10%; }
-.edge-strip-name { position: absolute; left: 14%; bottom: 7%; font: clamp(44px, 8vw, 120px) / 1 var(--font-display); color: var(--ink); text-shadow: 4px 4px 0 var(--page), 0 0 30px var(--edge-strong); }
+.edge-strip-name { position: absolute; left: 14%; bottom: 17%; font: clamp(44px, 8vw, 120px) / 1 var(--font-display); color: var(--ink); text-shadow: 4px 4px 0 var(--page), 0 0 30px var(--edge-strong); }
 
 @media (max-width: 520px) {
   .edge-splash { object-position: 42% 20%; }

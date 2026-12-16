@@ -91,7 +91,7 @@ export const awaken: Scene = (stage, data, options) =>
   run(stage, options, 0.8, (tl) => {
     const [picture, rays, shade] = splash() as [HTMLElement, HTMLElement, HTMLElement];
     const dark = el('edge-dark');
-    const line = el('edge-line', 'You are not who started this story.');
+    const line = el('edge-line', 'You are no longer a sketch.');
     const strips = STATS.map((stat) => {
       const strip = el('edge-strip');
       strip.append(image('', `panel-${stat.toLowerCase()}.webp`), el('edge-strip-name', stat));

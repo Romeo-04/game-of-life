@@ -1,0 +1,103 @@
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { type EventStore, openStore } from '../data/store';
+import type { Clock, Result } from '../game/actions';
+import { derive } from '../game/derive';
+import type { GameEvent, GameState } from '../game/types';
+import { clock, msToMidnight } from './clock';
+
+export type Outcome =
+  | { ok: true; event: GameEvent; before: GameState; after: GameState }
+  | { ok: false; reason: string };
+export type Action = (state: GameState, c: Clock) => Result;
+
+export interface Game {
+  status: 'loading' | 'ready' | 'failed';
+  events: GameEvent[];
+  today: string;
+  state: GameState;
+  /** Runs at once, so a second tap already sees the result of the first. */
+  act(action: Action): Outcome;
+  /** Adds events from a file. Resolves when they are on the device. */
+  addAll(events: GameEvent[]): Promise<void>;
+}
+
+function merge(a: GameEvent[], b: GameEvent[]): GameEvent[] {
+  return [...new Map([...b, ...a].map((e) => [e.id, e])).values()];
+}
+
+export function useGame(onSaveError: () => void): Game {
+  const [status, setStatus] = useState<Game['status']>('loading');
+  const [events, setEvents] = useState<GameEvent[]>([]);
+  const [today, setToday] = useState(() => clock().today);
+  const latest = useRef<GameEvent[]>([]);
+  const store = useRef<EventStore | null>(null);
+
+  const put = useCallback((list: GameEvent[]) => {
+    latest.current = merge(latest.current, list);
+    setEvents(latest.current);
+  }, []);
+
+  useEffect(() => {
+    let closed = false;
+    let unsubscribe = () => {};
+    let midnight: ReturnType<typeof setTimeout>;
+    const load = async () => {
+      const saved = await store.current?.all();
+      if (saved && !closed) put(saved);
+    };
+    const newDay = () => {
+      setToday(clock().today);
+      clearTimeout(midnight);
+      midnight = setTimeout(newDay, msToMidnight() + 50);
+    };
+    // A phone can sleep through midnight, and another tab can save events.
+    const wake = () => {
+      if (document.visibilityState !== 'visible') return;
+      newDay();
+      load().catch(() => {});
+    };
+    const start = async () => {
+      try {
+        store.current ??= await openStore();
+        await load();
+        if (closed) return;
+        unsubscribe = store.current.subscribe(() => void load().catch(() => {}));
+        setStatus('ready');
+      } catch {
+        if (!closed) setStatus('failed');
+      }
+    };
+    newDay();
+    void start();
+    document.addEventListener('visibilitychange', wake);
+    return () => {
+      closed = true;
+      unsubscribe();
+      clearTimeout(midnight);
+      document.removeEventListener('visibilitychange', wake);
+    };
+  }, [put]);
+
+  const act = useCallback((action: Action): Outcome => {
+    const c = clock();
+    setToday(c.today);
+    const before = derive(latest.current, c.today);
+    const result = action(before, c);
+    if (!result.ok) return result;
+    const { event } = result;
+    const after = derive([...latest.current, event], c.today);
+    const gained = Object.keys(after.awards).length - Object.keys(before.awards).length;
+    if (event.type === 'quest_done' && gained < 1) return { ok: false, reason: 'This quest is already done.' };
+    put([event]);
+    store.current?.add([event]).catch(onSaveError);
+    return { ok: true, event, before, after };
+  }, [put, onSaveError]);
+
+  const addAll = useCallback(async (list: GameEvent[]) => {
+    await store.current?.add(list);
+    put(list);
+  }, [put]);
+
+  const state = useMemo(() => derive(events, today), [events, today]);
+  return { status, events, today, state, act, addAll };
+}

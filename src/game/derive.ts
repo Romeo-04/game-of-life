@@ -12,6 +12,11 @@ function bonusForDay(streakDay: number): BonusPct {
   return streakDay >= 7 ? 10 : 0;
 }
 
+/** The XP, and so the coins, for this base amount on a day with this bonus. */
+export function withBonus(amount: number, bonusPct: BonusPct): number {
+  return Math.floor((amount * (100 + bonusPct)) / 100);
+}
+
 /** Two quests with the same key are the same quest done twice. */
 function questKey(quest: Quest, date: string): string {
   if (quest.cadence === 'daily') return `${quest.id}@${date}`;
@@ -62,7 +67,6 @@ export function derive(events: GameEvent[], today: string): GameState {
     xp[stat] += amount;
     awards[event.id] = { xp: amount, stat };
   };
-  const withBonus = (amount: number) => Math.floor((amount * (100 + streak.bonusPct)) / 100);
 
   for (const e of active) {
     switch (e.type) {
@@ -71,7 +75,7 @@ export function derive(events: GameEvent[], today: string): GameState {
         if (questKeys.has(key)) break;
         questKeys.add(key);
         countDay(e.localDate);
-        award(e, e.quest.stat, withBonus(e.quest.xp));
+        award(e, e.quest.stat, withBonus(e.quest.xp, streak.bonusPct));
         break;
       }
       case 'boss_part_done': {
@@ -79,7 +83,7 @@ export function derive(events: GameEvent[], today: string): GameState {
         if (parts.has(e.part)) break;
         bossParts.set(e.boss.id, parts.add(e.part));
         countDay(e.localDate);
-        if (parts.size === e.boss.parts.length) award(e, e.boss.stat, withBonus(e.boss.xp));
+        if (parts.size === e.boss.parts.length) award(e, e.boss.stat, withBonus(e.boss.xp, streak.bonusPct));
         break;
       }
       case 'rest_day':

@@ -20,11 +20,11 @@ export function levelProgress(xp: number): { level: number; from: number; to: nu
 
 /** The total level at which each arc starts, lowest first. */
 export const ARC_FROM_LEVEL = [
-  { id: 'draft', from: 4 },
-  { id: 'edge', from: 8 },
-  { id: 'violet', from: 13 },
-  { id: 'red', from: 20 },
-  { id: 'colour', from: 30 },
+  { id: 'draft', name: 'First Draft', from: 4 },
+  { id: 'edge', name: 'Blue Edge', from: 8 },
+  { id: 'violet', name: 'Violet Hour', from: 13 },
+  { id: 'red', name: 'Red Page', from: 20 },
+  { id: 'colour', name: 'Full Colour', from: 30 },
 ] as const;
 
 export type ArcId = (typeof ARC_FROM_LEVEL)[number]['id'];
