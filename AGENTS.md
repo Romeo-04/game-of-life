@@ -46,3 +46,5 @@ Cite these by number. Keep the numbers stable.
 - Commit prefixes: `feat:`, `fix:`, `docs:`, `chore:`. Write commits and pull requests without AI
   attribution: no co-author trailer and no "Generated with" line.
 - The base branch is `main`.
+- Exception (2026-12-17, decided by the owner): the pull request for `feat/core-game` may merge without a
+  separate human review. This covers that one pull request only.
