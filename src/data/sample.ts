@@ -1,4 +1,4 @@
-import type { Content } from '../game/types';
+import type { Content, GameEvent } from '../game/types';
 
 /** Made-up content for the demo and the tests. Real content is imported and never enters this repository. */
 export const SAMPLE: Content = {
@@ -26,8 +26,10 @@ export const SAMPLE: Content = {
   ],
 };
 
-/** A player who leaves the sample starts their own game from zero. */
-export function isSample(content: Content | null): boolean {
-  const key = (c: Content) => [c.playerName, ...c.quests.map((q) => q.id)].join();
-  return content !== null && key(content) === key(SAMPLE);
+const keyOf = (c: Content) => [c.playerName, ...c.quests.map((q) => q.id)].join();
+
+/** True only when this history never held the player's own content, also not content that was undone. */
+export function isSampleGame(events: GameEvent[]): boolean {
+  const contents = events.flatMap((e) => (e.type === 'content_set' ? [e.content] : []));
+  return contents.length > 0 && contents.every((c) => keyOf(c) === keyOf(SAMPLE));
 }

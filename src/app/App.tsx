@@ -1,9 +1,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { type ArcPack, loadArc, type SceneData } from '../arcs/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
-import { isSample, SAMPLE } from '../data/sample';
+import { isSampleGame, SAMPLE } from '../data/sample';
 import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, setContent, undo, undoAll } from '../game/actions';
-import { derive } from '../game/derive';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
 import { FileButton } from '../screens/FileButton';
 import { Settings } from '../screens/Settings';
@@ -88,16 +87,19 @@ export function App() {
   };
   /** The sample game must not mix with the player's own game. */
   const withoutSample = (incoming: GameEvent[]) => {
-    const { content } = derive(incoming, game.today);
-    return isSample(state.content) && content && !isSample(content) ? undoAll(game.events, incoming, clock()) : [];
+    const own = incoming.some((e) => e.type === 'content_set') && !isSampleGame(incoming);
+    return own && isSampleGame(game.events) ? undoAll(game.events, incoming, clock()) : [];
   };
   const importBackup = (text: string) => importFile(async () => {
     const events = readBackup(text);
+    if (isSampleGame(events) && state.content && !isSampleGame(game.events)) {
+      throw new BackupError('This backup is from the sample game. Your own game was not changed.');
+    }
     await game.addAll([...events, ...withoutSample(events)]);
     return `Backup imported. It has ${events.length} events.`;
   });
   const importContent = (text: string) => importFile(async () => {
-    const result = setContent(isSample(state.content) ? { ...state, content: null } : state, readContent(text), clock());
+    const result = setContent(isSampleGame(game.events) ? { ...state, content: null } : state, readContent(text), clock());
     if (!result.ok) throw new BackupError(result.reason);
     await game.addAll([result.event, ...withoutSample([result.event])]);
     return 'Game content imported.';

@@ -124,6 +124,29 @@ test('own content replaces the sample game and starts from zero', async ({ page 
   await expect(page.getByLabel('Total level 4', { exact: true })).toBeVisible();
 });
 
+/** A history as a backup file. */
+const backupOf = (events: GameEvent[]) => JSON.stringify({ format: 'life-rpg-backup', version: 1, events });
+const ownGame = (events: GameEvent[]) => events.map((e) => (e.type === 'content_set' ? { ...e, content: MINE } : { ...e, id: `own-${e.id}` }));
+
+test('a backup of the sample game cannot enter or erase an own game', async ({ page }) => {
+  await openGame(page, ownGame(PLAYED));
+  await go(page, 'Settings');
+  await upload(page, 'Import a backup', backupOf(PLAYED.map((e) => ({ ...e, id: `demo-${e.id}` }))));
+  await expect(page.getByRole('status')).toContainText('sample game');
+  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+  await upload(page, 'Import game content', JSON.stringify(MINE));
+  await expect(page.getByRole('status')).toContainText('Game content imported');
+  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+});
+
+test('own progress stays when the sample content is in the history too', async ({ page }) => {
+  await openGame(page, [...ownGame(PLAYED), { id: 'mixed', localDate: '2027-03-09', occurredAt: '2027-03-09T03:00:00.000Z', type: 'content_set', content: { ...SAMPLE, rewards: MINE.rewards } }]);
+  await go(page, 'Settings');
+  await upload(page, 'Import game content', JSON.stringify(MINE));
+  await expect(page.getByRole('status')).toContainText('Game content imported');
+  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+});
+
 test('own rewards change only on the first day of a month', async ({ page }) => {
   const mine: GameEvent[] = [{ id: 'mine', localDate: '2027-03-02', occurredAt: '2027-03-02T01:00:00.000Z', type: 'content_set', content: MINE }];
   await openGame(page, mine);
