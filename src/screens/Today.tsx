@@ -128,7 +128,7 @@ function Stats({ state }: { state: GameState }) {
             <div className="stat-text">
               <p className="stat-name">{stat} <small>{STAT_NAMES[stat]}</small></p>
               <p className="stat-xp">{xp} / {to} XP</p>
-              <div className="meter"><i style={{ width: `${((xp - from) / (to - from)) * 100}%` }} /></div>
+              <div className="meter"><i style={{ transform: `scaleX(${(xp - from) / (to - from)})` }} /></div>
             </div>
           </div>
         );
