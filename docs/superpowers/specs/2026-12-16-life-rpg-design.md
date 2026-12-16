@@ -1,6 +1,6 @@
 # Life RPG: design
 
-Status: waiting for the owner's approval. Date: 2026-12-16.
+Status: approved by the owner on 2026-12-16.
 
 ## Intent
 
@@ -28,11 +28,11 @@ lost, or personal data reaches the public repository.
 | 4 | Streak bonus stacks to +30% and gives coins | Owner | Decided 2026-12-16 |
 | 5 | React, TypeScript, Vite | Owner | Decided 2026-12-16 |
 | 6 | Codex makes the art, themes and animations. Claude makes everything else. | Owner | Decided 2026-12-16 |
-| 7 | Supabase for login and database, GitHub Pages for hosting | Claude | **Needs approval** |
-| 8 | Privacy exception (see Privacy) | Claude | **Needs approval** |
-| 9 | After a missed day the streak number stays, but the bonus is off for the first day back | Claude | **Needs approval** |
-| 10 | Five arcs and their levels (see Arcs) | Claude | **Needs approval** |
-| 11 | A planned rest day gives 10 WIS XP | Claude | **Needs approval** |
+| 7 | Supabase for login and database, GitHub Pages for hosting | Claude | Approved by the owner 2026-12-16 |
+| 8 | Privacy exception (see Privacy) | Claude | Approved by the owner 2026-12-16 |
+| 9 | After a missed day the streak number stays, but the bonus is off for the first day back | Claude | Approved by the owner 2026-12-16 |
+| 10 | Five arcs and their levels (see Arcs) | Claude | Approved by the owner 2026-12-16 |
+| 11 | A planned rest day gives 10 WIS XP | Claude | Approved by the owner 2026-12-16 |
 
 Why 9: a missed day never resets the streak. Without this rule, +30% becomes permanent after 21
 active days, and the streak stops mattering.
@@ -136,7 +136,7 @@ never reads `private/`.
 The workflow says personal data never goes to an outside service, and rule 1 in `AGENTS.md` keeps
 logs in `private/`. Sync needs an exception to both. Proposed text for `AGENTS.md`:
 
-> **Exception to rule 1 (decided by the owner on {date}).** The player's own events, content and
+> **Exception to rule 1 (decided by the owner on 2026-12-16).** The player's own events, content and
 > login email may be stored in the owner's Supabase project. Limits: only the signed-in player can
 > read them, new sign-ups are off, and the name of an employer or an internal work project is never
 > entered. Use a code name for these.
