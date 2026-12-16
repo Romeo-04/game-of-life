@@ -14,6 +14,7 @@
     "gate": "npm run types && npm run lint && npm test && npm run build && npm run e2e"
   },
   "dependencies": {
+    "@fontsource/anton": "^5.3.1",
     "@fontsource/bangers": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",

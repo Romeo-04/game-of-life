@@ -7,7 +7,7 @@ test.use({ serviceWorkers: 'allow' });
 const keptArt = (page: Page) => page.evaluate(async () =>
   (await (await caches.open('arc-art')).keys()).map((r) => new URL(r.url).pathname.split('/arcs/')[1]).toSorted());
 
-const ACTIVE_ARC = ['hero', 'panel-cha', 'panel-int', 'panel-str', 'panel-wis', 'splash'].map((name) => `edge/${name}.webp`);
+const ACTIVE_ARC = ['hero', 'lead', 'panel-cha', 'panel-int', 'panel-str', 'panel-wis', 'splash'].map((name) => `draft/${name}.webp`);
 
 async function loadOnce(page: Page): Promise<void> {
   await page.goto('./');
@@ -28,7 +28,7 @@ test('after one load the game works offline and keeps the progress', async ({ pa
   await page.reload();
   await expect(done).toBeVisible();
   await expect.poll(() => page.evaluate(() => [...document.images].every((i) => i.complete && i.naturalWidth > 0))).toBe(true);
-  expect(await page.evaluate(() => document.fonts.load('20px Bangers').then((f) => f.length))).toBeGreaterThan(0);
+  expect(await page.evaluate(() => document.fonts.load('20px Anton').then((f) => f.length))).toBeGreaterThan(0);
 });
 
 test('only the art of the active arc stays on the device', async ({ page }) => {
