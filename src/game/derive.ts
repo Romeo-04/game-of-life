@@ -1,0 +1,139 @@
+import { addDays, weekStart } from './dates';
+import { arcFor, levelFor } from './levels';
+import { type BonusPct, type Boss, type Content, type GameEvent, type GameState, type Quest, type Stat, STATS } from './types';
+
+const BADGE_XP = 50;
+const REST_XP = 10;
+const PLAN_SIZE = 3;
+
+function bonusForDay(streakDay: number): BonusPct {
+  if (streakDay >= 21) return 30;
+  if (streakDay >= 14) return 20;
+  return streakDay >= 7 ? 10 : 0;
+}
+
+/** The XP, and so the coins, for this base amount on a day with this bonus. */
+export function withBonus(amount: number, bonusPct: BonusPct): number {
+  return Math.floor((amount * (100 + bonusPct)) / 100);
+}
+
+/** Two quests with the same key are the same quest done twice. */
+function questKey(quest: Quest, date: string): string {
+  if (quest.cadence === 'daily') return `${quest.id}@${date}`;
+  return quest.cadence === 'weekly' ? `${quest.id}@${weekStart(date)}` : quest.id;
+}
+
+function perStat<T>(value: (stat: Stat) => T): Record<Stat, T> {
+  return Object.fromEntries(STATS.map((stat) => [stat, value(stat)])) as Record<Stat, T>;
+}
+
+function inOrder(a: GameEvent, b: GameEvent): number {
+  const [x, y] = [a, b].map((e) => `${e.localDate} ${e.occurredAt} ${e.id}`) as [string, string];
+  return x < y ? -1 : Number(x > y);
+}
+
+/** Computes the whole game. The same events and date always give the same result. */
+export function derive(events: GameEvent[], today: string): GameState {
+  const undone = new Set(events.flatMap((e) => (e.type === 'voided' ? [e.targetId] : [])));
+  const active = events.filter((e) => !undone.has(e.id) && e.localDate <= today).toSorted(inOrder);
+  const restDays = new Set(active.flatMap((e) => (e.type === 'rest_day' ? [e.localDate] : [])));
+
+  const xp = perStat(() => 0);
+  const awards: GameState['awards'] = {};
+  const questKeys = new Set<string>();
+  const restPaid = new Set<string>();
+  const badges = new Set<string>();
+  const bossParts = new Map<string, Set<number>>();
+  const beaten = new Set<string>();
+  const streak = { days: 0, last: '', bonusPct: 0 as BonusPct };
+  let content: Content | null = null;
+  let planned: string[] | null = null;
+  let spent = 0;
+
+  /** The bonus for a quest on this date, before the date is counted as active. */
+  const bonusOn = (date: string): BonusPct => {
+    if (date === streak.last) return streak.bonusPct;
+    for (let d = streak.last && addDays(streak.last, 1); d && d < date; d = addDays(d, 1)) {
+      if (!restDays.has(d)) return 0;
+    }
+    return bonusForDay(streak.days + 1);
+  };
+  const countDay = (date: string) => {
+    if (date === streak.last) return;
+    streak.bonusPct = bonusOn(date);
+    streak.days += 1;
+    streak.last = date;
+  };
+  const award = (event: GameEvent, stat: Stat, amount: number) => {
+    xp[stat] += amount;
+    awards[event.id] = { xp: amount, stat };
+  };
+  /** Each boss pays once. A later edit of its parts cannot pay again. */
+  const payBoss = (event: GameEvent, boss: Boss) => {
+    const parts = bossParts.get(boss.id);
+    if (beaten.has(boss.id) || !boss.parts.every((_, i) => parts?.has(i))) return;
+    beaten.add(boss.id);
+    award(event, boss.stat, withBonus(boss.xp, bonusOn(event.localDate)));
+  };
+
+  for (const e of active) {
+    switch (e.type) {
+      case 'quest_done': {
+        const key = questKey(e.quest, e.localDate);
+        if (questKeys.has(key)) break;
+        questKeys.add(key);
+        countDay(e.localDate);
+        award(e, e.quest.stat, withBonus(e.quest.xp, streak.bonusPct));
+        break;
+      }
+      case 'boss_part_done': {
+        const parts = bossParts.get(e.boss.id) ?? new Set();
+        if (parts.has(e.part)) break;
+        bossParts.set(e.boss.id, parts.add(e.part));
+        countDay(e.localDate);
+        payBoss(e, e.boss);
+        break;
+      }
+      case 'rest_day':
+        if (restPaid.has(e.localDate)) break;
+        restPaid.add(e.localDate);
+        award(e, 'WIS', REST_XP);
+        break;
+      case 'badge_earned':
+        if (badges.has(e.badge.id)) break;
+        badges.add(e.badge.id);
+        award(e, e.badge.stat, BADGE_XP);
+        break;
+      case 'reward_bought':
+        spent += e.reward.price;
+        break;
+      case 'content_set':
+        content = e.content;
+        // An edit can remove the last open parts.
+        if (content.boss) payBoss(e, content.boss);
+        break;
+      case 'day_planned':
+        planned = e.questIds;
+        break;
+    }
+  }
+
+  const { quests, boss } = (content as Content | null) ?? { quests: [], boss: null };
+  const dailyIds = quests.filter((q) => q.cadence === 'daily').map((q) => q.id);
+  const levels = perStat((stat) => levelFor(xp[stat]));
+  const totalLevel = STATS.reduce((sum, stat) => sum + levels[stat], 0);
+  return {
+    content,
+    xp,
+    levels,
+    totalLevel,
+    arc: arcFor(totalLevel),
+    coins: STATS.reduce((sum, stat) => sum + xp[stat], 0) - spent,
+    streak: { days: streak.days, bonusPct: bonusOn(today) },
+    done: [...new Set(active.flatMap((e) => (e.type === 'quest_done' && questKeys.has(questKey(e.quest, today)) ? [e.quest.id] : [])))],
+    plan: ((planned as string[] | null) ?? dailyIds).filter((id) => dailyIds.includes(id)).slice(0, PLAN_SIZE),
+    bossPartsDone: boss ? boss.parts.flatMap((_, i) => (beaten.has(boss.id) || bossParts.get(boss.id)?.has(i) ? [i] : [])) : [],
+    badges: [...badges],
+    awards,
+  };
+}

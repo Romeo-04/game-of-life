@@ -1,0 +1,247 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { type ArcPack, loadArc, type SceneData } from '../arcs/contract';
+import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
+import { isSampleGame, SAMPLE } from '../data/sample';
+import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, setContent, undo, undoAll } from '../game/actions';
+import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
+import { FileButton } from '../screens/FileButton';
+import { Settings } from '../screens/Settings';
+import { Shop } from '../screens/Shop';
+import { Story } from '../screens/Story';
+import { Today } from '../screens/Today';
+import { Stage, type StageHandle } from '../stage/Stage';
+import { clock } from './clock';
+import { useArc } from './useArc';
+import { type Action, type Outcome, useGame } from './useGame';
+import { hashOf, SCREENS, useScreen } from './useScreen';
+import { useStill } from './useStill';
+
+interface Notice { id: number; text: string; undoId?: string }
+const NOTICE_MS = 10_000;
+const MAX_NOTICES = 3;
+/** A second tap within this time is the same tap. */
+const SAME_TAP_MS = 600;
+const EXPORT_KEY = 'life-rpg-last-export';
+
+function sceneData(title: string, stat: Stat, xp: number, before: GameState, after: GameState): SceneData {
+  return { title, stat, xp, coins: xp, fromLevel: before.levels[stat], toLevel: after.levels[stat], totalLevel: after.totalLevel };
+}
+
+export function App() {
+  const [notices, setNotices] = useState<Notice[]>([]);
+  const noticeId = useRef(0);
+  /** A plain message replaces the last plain message. Each Undo keeps its own line. */
+  const tell = useCallback((text: string, undoId?: string) => {
+    const next = { id: (noticeId.current += 1), text, undoId };
+    setNotices((old) => [...old.filter((n) => n.undoId), next].slice(-MAX_NOTICES));
+  }, []);
+  const dismiss = useCallback((id: number) => setNotices((old) => old.filter((n) => n.id !== id)), []);
+  const [scene, setScene] = useState(false);
+  const stage = useRef<StageHandle>(null);
+  const screen = useScreen();
+  const motion = useStill();
+  const { still } = motion;
+  const [lastExport, setLastExport] = useState(() => localStorage.getItem(EXPORT_KEY));
+  const onSave = useCallback((ok: boolean) => tell(ok
+    ? 'Everything is saved now.'
+    : 'Your last step is not saved yet. Keep this page open and free some space. The game tries again every minute.'), [tell]);
+  const game = useGame(onSave);
+  const { pack, failed } = useArc(game.state.arc);
+  const { state } = game;
+
+  const lastTap = useRef(-SAME_TAP_MS);
+  /** For buttons that stay in place and then mean something new: the next boss part, the next reward. */
+  const once = (run: () => void) => {
+    const now = performance.now();
+    if (now - lastTap.current > SAME_TAP_MS) run();
+    lastTap.current = now;
+  };
+
+  /** Shows what an action gave: a scene and a short text with Undo. */
+  const celebrate = async (outcome: Outcome, title: string, area?: DOMRect) => {
+    if (!outcome.ok) return tell(outcome.reason);
+    const { event, before, after } = outcome;
+    const award = after.awards[event.id];
+    tell(award ? `${title}: +${award.xp} XP and coins.` : `${title}: done.`, event.id);
+    if (!award || !pack) return;
+    const data = sceneData(title, award.stat, award.xp, before, after);
+    if (data.toLevel <= data.fromLevel) {
+      if (area) await stage.current?.play({ kind: 'questClear', pack, data, reduced: still, label: '', area });
+      return;
+    }
+    setScene(true);
+    const next: ArcPack = after.arc === before.arc ? pack : await loadArc(after.arc).catch(() => pack);
+    const newArc = after.arc !== before.arc && next.id === after.arc;
+    const label = `Level up. ${data.stat} is now level ${data.toLevel}. Total level ${data.totalLevel}.`;
+    await stage.current?.play({
+      kind: newArc ? 'awaken' : 'levelUp', pack: next, data, reduced: still,
+      label: newArc ? `${label} A new arc starts: ${next.name}.` : label,
+    });
+    setScene(false);
+  };
+  const perform = (action: Action, title: string, area?: DOMRect) => void celebrate(game.act(action), title, area);
+  /** An action with no XP and no scene. */
+  const quiet = (action: Action, text: string) => {
+    const outcome = game.act(action);
+    if (outcome.ok) tell(text, outcome.event.id);
+    else tell(outcome.reason);
+  };
+  const takeBack = (id: string) => {
+    const outcome = game.act((_, c) => undo(id, c));
+    if (outcome.ok) setNotices((old) => old.filter((n) => n.undoId !== id));
+    tell(outcome.ok ? 'Undone.' : outcome.reason);
+  };
+
+  /** Runs an import. A file with an error changes nothing. */
+  const importFile = async (read: () => Promise<string>) => {
+    try {
+      tell(await read());
+    } catch (error) {
+      tell(error instanceof BackupError ? error.message : 'This device could not save the file. Nothing was changed.');
+    }
+  };
+  /** The sample game must not mix with the player's own game. */
+  const withoutSample = (incoming: GameEvent[]) => {
+    const own = incoming.some((e) => e.type === 'content_set') && !isSampleGame(incoming);
+    return own && isSampleGame(game.events) ? undoAll(game.events, incoming, clock()) : [];
+  };
+  const importBackup = (text: string) => importFile(async () => {
+    const events = readBackup(text);
+    if (isSampleGame(events) && state.content && !isSampleGame(game.events)) {
+      throw new BackupError('This backup is from the sample game. Your own game was not changed.');
+    }
+    await game.addAll([...events, ...withoutSample(events)]);
+    return `Backup imported. It has ${events.length} events.`;
+  });
+  const importContent = (text: string) => importFile(async () => {
+    const result = setContent(isSampleGame(game.events) ? { ...state, content: null } : state, readContent(text), clock());
+    if (!result.ok) throw new BackupError(result.reason);
+    await game.addAll([result.event, ...withoutSample([result.event])]);
+    return 'Game content imported.';
+  });
+  const exportFile = () => {
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob([exportBackup(game.events)], { type: 'application/json' }));
+    link.download = `life-rpg-${game.today}.json`;
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 60_000);
+    localStorage.setItem(EXPORT_KEY, game.today);
+    setLastExport(game.today);
+  };
+  const copy = (text: string) => navigator.clipboard.writeText(text).then(
+    () => tell('Recap copied.'),
+    () => tell('The browser did not allow a copy. Select the text and copy it.'),
+  );
+  const replay = (arc: ArcPack, number: number) => {
+    const stat = STATS.reduce((a, b) => (state.levels[b] > state.levels[a] ? b : a));
+    const data = sceneData(arc.name, stat, 0, state, state);
+    void stage.current?.play({ kind: 'awaken', pack: arc, data, reduced: still, label: `Arc ${number}: ${arc.name}` });
+  };
+
+  if (game.status === 'failed' || (failed && !pack)) {
+    return <Message title="This page is torn" text="The game could not open on this device. Reload the page. If it fails again, check that the browser allows this site to save data." />;
+  }
+  if (game.status === 'loading' || !pack) return <main className="message" aria-busy="true"><p>Loading…</p></main>;
+
+  const { content } = state;
+  return (
+    <>
+      <div data-page>
+        <header className="topbar">
+          <a className="brand" href="#today"><span aria-hidden="true" /><strong>Chapter</strong><small>Life RPG</small></a>
+          {content && (
+            <nav aria-label="Screens">
+              {SCREENS.map((name) => <a key={name} href={hashOf(name)} aria-current={name === screen ? 'page' : undefined}>{name}</a>)}
+            </nav>
+          )}
+          {content && (
+            <div className="wallet">
+              <span className="streak">{state.streak.days} day streak{state.streak.bonusPct > 0 && <b> +{state.streak.bonusPct}%</b>}</span>
+              <span className="coins" role="img" aria-label={`${state.coins} coins`}><i />{state.coins}</span>
+            </div>
+          )}
+        </header>
+        <main>
+          {!content && <Welcome pack={pack} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup} />}
+          {content && screen === 'Today' && (
+            // A new day starts in the Today view.
+            <Today
+              key={game.today}
+              state={state} content={content} events={game.events} today={game.today} pack={pack} still={still}
+              onFinish={(quest, date, area) => {
+                const finish = () => perform((x, c) => finishQuest(x, quest, date, c), quest.title, area);
+                // A finished milestone leaves the page and the next one takes its place.
+                if (quest.cadence === 'milestone') once(finish);
+                else finish();
+              }}
+              onBreak={(part, date, area) => once(() => perform((x, c) => finishBossPart(x, part, date, c), content.boss!.parts[part]!, area))}
+              onPlan={(ids) => quiet((x, c) => planDay(x, ids, c), 'Quests saved.')}
+            />
+          )}
+          {content && screen === 'Shop' && (
+            <Shop state={state} rewards={content.rewards} onBuy={(reward) => once(() => quiet((x, c) => buyReward(x, reward, c), `${reward.name} is yours. Enjoy it.`))} />
+          )}
+          {content && screen === 'Story' && (
+            <Story
+              state={state} content={content} events={game.events} today={game.today}
+              onClaim={(badge, area) => perform((x, c) => claimBadge(x, badge, c), badge.name, area)}
+              onReplay={replay} onCopy={copy}
+            />
+          )}
+          {content && screen === 'Settings' && (
+            <Settings
+              events={game.events} today={game.today} lastExport={lastExport} still={motion.chosen} onStill={motion.choose}
+              onRest={(date) => quiet((x, c) => planRestDay(x, date, c), `Rest day planned for ${date}.`)}
+              onCancelRest={takeBack} onExport={exportFile} onBackup={importBackup} onContent={importContent}
+            />
+          )}
+        </main>
+      </div>
+      <div className="notices" role="status">
+        {notices.map((notice) => <NoticeLine key={notice.id} notice={notice} waiting={scene} onEnd={dismiss} onUndo={takeBack} />)}
+      </div>
+      <Stage ref={stage} />
+    </>
+  );
+}
+
+interface NoticeLineProps { notice: Notice; waiting: boolean; onEnd(id: number): void; onUndo(eventId: string): void }
+
+function NoticeLine({ notice, waiting, onEnd, onUndo }: NoticeLineProps) {
+  const { id, text, undoId } = notice;
+  // The time to undo starts when the player can see the button.
+  useEffect(() => {
+    if (waiting) return;
+    const timer = setTimeout(() => onEnd(id), NOTICE_MS);
+    return () => clearTimeout(timer);
+  }, [id, waiting, onEnd]);
+  return (
+    <div className="notice">
+      <span>{text}</span>
+      {undoId && <button type="button" aria-label={`Undo: ${text}`} onClick={() => onUndo(undoId)}>Undo</button>}
+    </div>
+  );
+}
+
+function Message({ title, text }: { title: string; text: string }) {
+  return <main className="message"><h1>{title}</h1><p>{text}</p></main>;
+}
+
+interface WelcomeProps { pack: ArcPack; onSample(): void; onContent(text: string): void; onBackup(text: string): void }
+
+function Welcome({ pack, onSample, onContent, onBackup }: WelcomeProps) {
+  return (
+    <section className="welcome">
+      <img src={pack.art.hero} alt="" />
+      <div className="welcome-copy">
+        <h1>Your life. <span>In ink.</span></h1>
+        <p>Finish real tasks. Level up four stats. Spend the coins on real rewards.</p>
+        <button type="button" className="finish" onClick={onSample}><span>Play with the sample</span><span aria-hidden="true">↗</span></button>
+        <div className="row">
+          <FileButton label="Import game content" onFile={onContent} />
+          <FileButton label="Import a backup" onFile={onBackup} />
+        </div>
+      </div>
+    </section>
+  );
+}

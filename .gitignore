@@ -1,0 +1,15 @@
+# Personal data. This repository is public.
+/private/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Build output and tools
+node_modules/
+dist/
+test-results/
+playwright-report/
+.superpowers/
+.playwright-mcp/

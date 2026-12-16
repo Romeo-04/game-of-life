@@ -1,0 +1,41 @@
+import { expect, test } from 'vitest';
+import type { GameEvent } from '../game/types';
+import { BackupError, exportBackup, readBackup, readContent } from './backup';
+import { SAMPLE } from './sample';
+
+const at = (id: string) => ({ id, occurredAt: '2027-03-01T08:00:00.000Z', localDate: '2027-03-01' });
+const events: GameEvent[] = [
+  { ...at('1'), type: 'content_set', content: SAMPLE },
+  { ...at('2'), type: 'quest_done', quest: SAMPLE.quests[0]! },
+  { ...at('3'), type: 'boss_part_done', boss: SAMPLE.boss!, part: 2 },
+  { ...at('4'), type: 'reward_bought', reward: SAMPLE.rewards[0]! },
+  { ...at('5'), type: 'rest_day' },
+  { ...at('6'), type: 'badge_earned', badge: SAMPLE.badges[0]! },
+  { ...at('7'), type: 'day_planned', questIds: ['read'] },
+  { ...at('8'), type: 'voided', targetId: '2' },
+];
+
+test('a backup gives back the same events', () => {
+  expect(readBackup(exportBackup(events))).toEqual(events);
+});
+
+const broken = (change: object) => JSON.stringify({ format: 'life-rpg-backup', version: 1, events: [{ ...events[1], ...change }] });
+test.each([
+  ['cut off', exportBackup(events).slice(0, -40)],
+  ['another kind of file', '{"hello":1}'],
+  ['an unknown event', broken({ type: 'cheat' })],
+  ['a wrong date', broken({ localDate: 'yesterday' })],
+  ['XP that is text', broken({ quest: { ...SAMPLE.quests[0], xp: '15' } })],
+  ['negative XP', broken({ quest: { ...SAMPLE.quests[0], xp: -15 } })],
+])('a backup with %s is refused', (_, json) => {
+  expect(() => readBackup(json)).toThrow(BackupError);
+  expect(() => readBackup(json)).toThrow('This file is not a complete Life RPG backup. Nothing was changed.');
+});
+
+test('a content file is read, and a wrong one is refused', () => {
+  expect(readContent(JSON.stringify(SAMPLE))).toEqual(SAMPLE);
+  const twice = { ...SAMPLE, quests: [SAMPLE.quests[0], SAMPLE.quests[0]] };
+  for (const wrong of [{ ...SAMPLE, rewards: undefined }, { ...SAMPLE, boss: { ...SAMPLE.boss, parts: [] } }, twice]) {
+    expect(() => readContent(JSON.stringify(wrong))).toThrow('This file is not valid game content. Nothing was changed.');
+  }
+});
