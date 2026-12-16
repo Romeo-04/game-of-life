@@ -39,6 +39,8 @@ const payloads: Record<GameEvent['type'], Check> = {
   badge_earned: shape<{ badge: Badge }>({ badge }),
   day_planned: shape<{ questIds: string[] }>({ questIds: list(text) }),
   content_set: shape<{ content: Content }>({ content }),
+  quest_set: shape<{ quest: Quest }>({ quest }),
+  quest_removed: shape<{ questId: string }>({ questId: text }),
   voided: shape<{ targetId: string }>({ targetId: text }),
 };
 const base = shape<{ id: string; occurredAt: string; localDate: string }>({ id: text, occurredAt: time, localDate: date });

@@ -13,6 +13,8 @@ const events: GameEvent[] = [
   { ...at('6'), type: 'badge_earned', badge: SAMPLE.badges[0]! },
   { ...at('7'), type: 'day_planned', questIds: ['read'] },
   { ...at('8'), type: 'voided', targetId: '2' },
+  { ...at('9'), type: 'quest_set', quest: SAMPLE.quests[1]! },
+  { ...at('10'), type: 'quest_removed', questId: 'read' },
 ];
 
 test('a backup gives back the same events', () => {
@@ -24,6 +26,7 @@ test.each([
   ['cut off', exportBackup(events).slice(0, -40)],
   ['another kind of file', '{"hello":1}'],
   ['an unknown event', broken({ type: 'cheat' })],
+  ['a quest change with no quest', broken({ type: 'quest_set', quest: undefined })],
   ['a wrong date', broken({ localDate: 'yesterday' })],
   ['XP that is text', broken({ quest: { ...SAMPLE.quests[0], xp: '15' } })],
   ['negative XP', broken({ quest: { ...SAMPLE.quests[0], xp: -15 } })],

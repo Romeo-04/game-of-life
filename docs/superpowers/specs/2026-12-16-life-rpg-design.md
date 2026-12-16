@@ -58,6 +58,8 @@ tap -> event -> saved on the device -> derive() -> screen + scene
   coins, streak, boss, badges and arc. The same events give the same game on every device.
 - **Content is data.** Quests, rewards, boss and badges come from a private file that the player
   imports. The repository holds only a made-up sample.
+- **The player can change quests in the game** (added 2026-12-17). A change is one event, so XP that was
+  earned before stays the same. A later import of game content replaces all quests.
 
 ## Game rules
 
@@ -72,6 +74,9 @@ tap -> event -> saved on the device -> derive() -> screen + scene
   when its date arrives. It adds no streak day and breaks nothing.
 - **Repeats:** a daily quest counts once per date, a weekly quest once per week (Monday to Sunday), a
   milestone once. If two devices log the same one, the first counts.
+- **Quest sizes** (added 2026-12-17): the player picks the XP of a quest from 10, 15, 20 or 25 for a daily
+  quest, 150 for a weekly quest, and 100, 200 or 300 for a milestone. An imported quest keeps its own
+  size until its repeat changes.
 - **Boss:** its XP arrives when the last part is done, with that day's bonus.
 - **Badge:** 50 XP once, to the stat named in the badge, without bonus. The player claims it.
 - **Shop:** a purchase needs enough coins. Prices and rewards change only on the first day of a

@@ -23,6 +23,9 @@ export type GameEvent = EventBase &
     | { type: 'badge_earned'; badge: Badge }
     | { type: 'day_planned'; questIds: string[] }
     | { type: 'content_set'; content: Content }
+    /** Adds the quest, or replaces the one with the same id. */
+    | { type: 'quest_set'; quest: Quest }
+    | { type: 'quest_removed'; questId: string }
     | { type: 'voided'; targetId: string }
   );
 

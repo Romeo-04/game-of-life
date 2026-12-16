@@ -1,5 +1,5 @@
 import { addDays, isDate } from './dates';
-import type { Badge, Content, GameEvent, GameState, Quest, Reward } from './types';
+import type { Badge, Cadence, Content, GameEvent, GameState, Quest, Reward } from './types';
 
 export type Result = { ok: true; event: GameEvent } | { ok: false; reason: string };
 /** The only place where an action gets the time and a new id, so the rules stay testable. */
@@ -57,6 +57,32 @@ export function setContent(s: GameState, content: Content, c: Clock): Result {
   const changed = s.content !== null && list(s.content.rewards) !== list(content.rewards);
   if (changed && !c.today.endsWith('-01')) return refuse('Rewards can change only on the first day of a month.');
   return accept(c, { type: 'content_set', content });
+}
+
+/** The XP sizes for a quest that the player writes. An imported quest can have another size. */
+export const QUEST_XP: Record<Cadence, readonly number[]> = { daily: [10, 15, 20, 25], weekly: [150], milestone: [100, 200, 300] };
+export const TITLE_MAX = 60;
+const QUEST_GONE = 'This quest was removed.';
+
+/** A draft with no id is a new quest. */
+export type QuestDraft = Omit<Quest, 'id'> & { id?: string };
+
+export function saveQuest(s: GameState, draft: QuestDraft, c: Clock): Result {
+  if (!s.content) return refuse('Start a game first.');
+  const old = s.content.quests.find((q) => q.id === draft.id);
+  if (draft.id && !old) return refuse(QUEST_GONE);
+  const title = draft.title.trim().replace(/\s+/g, ' ');
+  if (!title) return refuse('Write a name for the quest.');
+  if (title.length > TITLE_MAX) return refuse(`Use at most ${TITLE_MAX} characters for the name.`);
+  const { stat, xp, cadence } = draft;
+  const sameSize = old?.xp === xp && old.cadence === cadence;
+  if (!sameSize && !QUEST_XP[cadence].includes(xp)) return refuse('Choose one of the XP sizes.');
+  return accept(c, { type: 'quest_set', quest: { id: draft.id ?? c.newId(), title, stat, xp, cadence } });
+}
+
+export function removeQuest(s: GameState, questId: string, c: Clock): Result {
+  if (!s.content?.quests.some((q) => q.id === questId)) return refuse(QUEST_GONE);
+  return accept(c, { type: 'quest_removed', questId });
 }
 
 export function undo(eventId: string, c: Clock): Result {
