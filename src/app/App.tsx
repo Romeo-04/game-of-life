@@ -19,6 +19,8 @@ import { useStill } from './useStill';
 interface Notice { id: number; text: string; undoId?: string }
 const NOTICE_MS = 10_000;
 const MAX_NOTICES = 3;
+/** A second tap within this time is the same tap. */
+const SAME_TAP_MS = 600;
 const EXPORT_KEY = 'life-rpg-last-export';
 
 function sceneData(title: string, stat: Stat, xp: number, before: GameState, after: GameState): SceneData {
@@ -46,6 +48,14 @@ export function App() {
   const game = useGame(onSave);
   const { pack, failed } = useArc(game.state.arc);
   const { state } = game;
+
+  const lastTap = useRef(-SAME_TAP_MS);
+  /** For buttons that stay in place and then mean something new: the next boss part, the next reward. */
+  const once = (run: () => void) => {
+    const now = performance.now();
+    if (now - lastTap.current > SAME_TAP_MS) run();
+    lastTap.current = now;
+  };
 
   /** Shows what an action gave: a scene and a short text with Undo. */
   const celebrate = async (outcome: Outcome, title: string, area?: DOMRect) => {
@@ -158,13 +168,18 @@ export function App() {
             <Today
               key={game.today}
               state={state} content={content} events={game.events} today={game.today} pack={pack} still={still}
-              onFinish={(quest, date, area) => perform((x, c) => finishQuest(x, quest, date, c), quest.title, area)}
-              onBreak={(part, date, area) => perform((x, c) => finishBossPart(x, part, date, c), content.boss!.parts[part]!, area)}
+              onFinish={(quest, date, area) => {
+                const finish = () => perform((x, c) => finishQuest(x, quest, date, c), quest.title, area);
+                // A finished milestone leaves the page and the next one takes its place.
+                if (quest.cadence === 'milestone') once(finish);
+                else finish();
+              }}
+              onBreak={(part, date, area) => once(() => perform((x, c) => finishBossPart(x, part, date, c), content.boss!.parts[part]!, area))}
               onPlan={(ids) => quiet((x, c) => planDay(x, ids, c), 'Quests saved.')}
             />
           )}
           {content && screen === 'Shop' && (
-            <Shop state={state} rewards={content.rewards} onBuy={(reward) => quiet((x, c) => buyReward(x, reward, c), `${reward.name} is yours. Enjoy it.`)} />
+            <Shop state={state} rewards={content.rewards} onBuy={(reward) => once(() => quiet((x, c) => buyReward(x, reward, c), `${reward.name} is yours. Enjoy it.`))} />
           )}
           {content && screen === 'Story' && (
             <Story

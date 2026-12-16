@@ -147,6 +147,13 @@ test('own progress stays when the sample content is in the history too', async (
   await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
 });
 
+test('a double tap buys one reward', async ({ page }) => {
+  await openGame(page);
+  await go(page, 'Shop');
+  await page.getByRole('button', { name: 'Buy Coffee treat' }).dblclick();
+  await expect(page.getByLabel('290 coins', { exact: true })).toBeVisible();
+});
+
 test('own rewards change only on the first day of a month', async ({ page }) => {
   const mine: GameEvent[] = [{ id: 'mine', localDate: '2027-03-02', occurredAt: '2027-03-02T01:00:00.000Z', type: 'content_set', content: MINE }];
   await openGame(page, mine);
