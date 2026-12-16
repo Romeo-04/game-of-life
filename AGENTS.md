@@ -10,7 +10,11 @@ one minute.
   on game logic, content or screens, and before you score a log (`Done:` / `Spent:` lines).
 - `private/` is ignored by git, so it exists only in the main checkout, which is the first row of
   `git worktree list`. If the file is missing there, ask the owner for it.
-- No stack is chosen yet. When the owner chooses one, add the run, test and full gate commands here.
+- Stack: React, TypeScript, Vite. Tests: Vitest and Playwright with the installed Chrome.
+- Design and plans: `docs/superpowers/`. `src/game/` holds the rules and never reads the clock, the
+  network or the screen.
+- Commands: `npm run dev` (run), `npm test -- {name}` (narrow check), `npm run e2e -- {name}`
+  (browser check), `npm run gate` (full gate: types, lint, unit tests, build, browser tests).
 
 ## Authority
 
@@ -19,7 +23,7 @@ change ships. Read both before the first action. For this project:
 
 - Act without asking: read, search, edit and commit on a local branch, run tests, make a local
   preview, write in `private/`.
-- Ask the owner first: push, open an issue or a pull request, merge, deploy, choose the stack, add an
+- Ask the owner first: push, open an issue or a pull request, merge, deploy, change the stack, add an
   outside service, change a game rule or a reward price.
 - Never: commit personal data or secrets, force-push, invent XP, a log entry or a test result.
 - Private data lives in: `private/`
