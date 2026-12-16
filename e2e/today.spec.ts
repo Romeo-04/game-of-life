@@ -119,6 +119,25 @@ test('a step that could not be saved is saved later', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Train or walk 8,000 steps is done' })).toBeVisible();
 });
 
+test('a tap on an old page shows the new day and asks again', async ({ page }) => {
+  await openGame(page);
+  // The clock jumps and no timer runs, as after a sleep.
+  await page.clock.setSystemTime(new Date('2027-03-11T08:00:00+09:00'));
+  await questButton(page, 'Train or walk 8,000 steps').click();
+  await expect(page.getByRole('status')).toContainText('A new day started');
+  await expect(stat(page, 'STR')).toHaveAccessibleName('STR, Body, level 2, 180 XP');
+  await questButton(page, 'Train or walk 8,000 steps').click();
+  await page.getByRole('radio', { name: 'Yesterday' }).check();
+  await expect(questButton(page, 'Train or walk 8,000 steps')).toBeEnabled();
+});
+
+test('a new day starts in the Today view', async ({ page }) => {
+  await openGame(page, undefined, '2027-03-10T23:59:00+09:00');
+  await page.getByRole('radio', { name: 'Yesterday' }).check();
+  await page.clock.fastForward('02:00');
+  await expect(page.getByRole('radio', { name: 'Today' })).toBeChecked();
+});
+
 test('the panels open again after midnight', async ({ page }) => {
   await openGame(page, undefined, '2027-03-10T23:59:00+09:00');
   await questButton(page, 'Train or walk 8,000 steps').click();

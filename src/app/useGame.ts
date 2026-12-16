@@ -26,6 +26,7 @@ function merge(a: GameEvent[], b: GameEvent[]): GameEvent[] {
 }
 
 const MINUTE = 60_000;
+const NEW_DAY = 'A new day started. Check the page, then tap again.';
 
 /** `onSave(false)`: the last steps are not on the device yet. `onSave(true)`: they are now. */
 export function useGame(onSave: (ok: boolean) => void): Game {
@@ -36,6 +37,8 @@ export function useGame(onSave: (ok: boolean) => void): Game {
   const store = useRef<EventStore | null>(null);
   const unsaved = useRef<GameEvent[]>([]);
   const trouble = useRef(false);
+  /** The date on the screen. */
+  const shown = useRef(today);
 
   const put = useCallback((list: GameEvent[]) => {
     latest.current = merge(latest.current, list);
@@ -60,6 +63,10 @@ export function useGame(onSave: (ok: boolean) => void): Game {
       },
     );
   }, [onSave]);
+  const showDay = useCallback((date: string) => {
+    shown.current = date;
+    setToday(date);
+  }, []);
 
   useEffect(() => {
     let closed = false;
@@ -70,7 +77,7 @@ export function useGame(onSave: (ok: boolean) => void): Game {
       if (saved && !closed) put(saved);
     };
     const newDay = () => {
-      setToday(clock().today);
+      showDay(clock().today);
       clearTimeout(midnight);
       midnight = setTimeout(newDay, msToMidnight() + 50);
     };
@@ -95,19 +102,25 @@ export function useGame(onSave: (ok: boolean) => void): Game {
     newDay();
     void start();
     document.addEventListener('visibilitychange', wake);
-    const everyMinute = setInterval(save, MINUTE);
+    // A computer can sleep with the window open, and then the midnight timer is late.
+    window.addEventListener('focus', wake);
+    const everyMinute = setInterval(() => { newDay(); save(); }, MINUTE);
     return () => {
       closed = true;
       unsubscribe();
       clearTimeout(midnight);
       clearInterval(everyMinute);
       document.removeEventListener('visibilitychange', wake);
+      window.removeEventListener('focus', wake);
     };
-  }, [put, save]);
+  }, [put, save, showDay]);
 
   const act = useCallback((action: Action): Outcome => {
     const c = clock();
-    setToday(c.today);
+    if (shown.current !== c.today) {
+      showDay(c.today);
+      return { ok: false, reason: NEW_DAY };
+    }
     const before = derive(latest.current, c.today);
     const result = action(before, c);
     if (!result.ok) return result;
@@ -119,7 +132,7 @@ export function useGame(onSave: (ok: boolean) => void): Game {
     unsaved.current = [...unsaved.current, event];
     save();
     return { ok: true, event, before, after };
-  }, [put, save]);
+  }, [put, save, showDay]);
 
   const addAll = useCallback(async (list: GameEvent[]) => {
     await store.current?.add(list);

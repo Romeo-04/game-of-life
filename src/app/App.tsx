@@ -154,7 +154,9 @@ export function App() {
         <main>
           {!content && <Welcome pack={pack} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup} />}
           {content && screen === 'Today' && (
+            // A new day starts in the Today view.
             <Today
+              key={game.today}
               state={state} content={content} events={game.events} today={game.today} pack={pack} still={still}
               onFinish={(quest, date, area) => perform((x, c) => finishQuest(x, quest, date, c), quest.title, area)}
               onBreak={(part, date, area) => perform((x, c) => finishBossPart(x, part, date, c), content.boss!.parts[part]!, area)}
