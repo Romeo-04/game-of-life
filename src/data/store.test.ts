@@ -10,6 +10,15 @@ test('events are there after the store is opened again', async () => {
   expect((await (await openStore('reopen')).all()).map((e) => e.id)).toEqual(['a', 'b']);
 });
 
+test('a saved event is there after the store is opened again, and listeners hear about it', async () => {
+  const store = await openStore('save');
+  const heard = vi.fn();
+  store.subscribe(heard);
+  await store.save(rest('a'));
+  expect(heard).toHaveBeenCalledTimes(1);
+  expect(await (await openStore('save')).all()).toEqual([rest('a')]);
+});
+
 test('an id that exists keeps its first copy', async () => {
   const store = await openStore('repeat');
   await store.add([rest('a')]);

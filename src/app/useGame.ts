@@ -89,7 +89,7 @@ export function useGame(onSaveError: () => void): Game {
     const gained = Object.keys(after.awards).length - Object.keys(before.awards).length;
     if (event.type === 'quest_done' && gained < 1) return { ok: false, reason: 'This quest is already done.' };
     put([event]);
-    store.current?.add([event]).catch(onSaveError);
+    store.current?.save(event).catch(onSaveError);
     return { ok: true, event, before, after };
   }, [put, onSaveError]);
 

@@ -100,3 +100,19 @@ test('nothing is wider than the screen', async ({ page }) => {
   await openGame(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
+
+test('a quest is saved when the app is killed right after the tap', async ({ page, context }) => {
+  await openGame(page);
+  const killed = page.waitForEvent('crash');
+  // The page freezes in the moment of the tap, so nothing that runs later can save the quest.
+  questButton(page, 'Read 20 pages').evaluate((button: HTMLButtonElement) => { button.click(); for (;;); }).catch(() => {});
+  const devtools = await context.newCDPSession(page);
+  await page.waitForTimeout(500);
+  devtools.send('Page.crash').catch(() => {});
+  await killed;
+  await page.close();
+
+  const next = await context.newPage();
+  await next.goto('./');
+  await expect(next.getByRole('button', { name: 'Read 20 pages is done' })).toBeVisible();
+});
