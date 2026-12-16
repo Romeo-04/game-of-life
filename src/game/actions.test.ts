@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { SAMPLE } from '../data/sample';
-import { buyReward, claimBadge, finishBossPart, finishQuest, planDay, planRestDay, removeQuest, saveQuest, setContent, undo, undoAll, type Clock, type Result } from './actions';
+import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, removeQuest, saveQuest, setContent, startGame, undo, undoAll, type Clock, type Result } from './actions';
 import { derive } from './derive';
 import type { Cadence, GameEvent, GameState, Reward } from './types';
 
@@ -129,4 +129,22 @@ test('a quest can be removed once', () => {
 test('quests need a game first', () => {
   const none = derive([], C.today);
   expect(reason(saveQuest(none, draft, C))).toBe('Start a game first.');
+});
+
+test('an own game starts with the given content and a clean name', () => {
+  expect(startGame('  Mira   Vale ', SAMPLE, C)).toMatchObject({ ok: true, event: { type: 'content_set', content: { ...SAMPLE, playerName: 'Mira Vale' } } });
+});
+
+test('a player can change the name in a game', () => {
+  expect(namePlayer(start, ' Mira ', C)).toMatchObject({ ok: true, event: { type: 'player_named', name: 'Mira' } });
+  expect(reason(namePlayer(derive([], C.today), 'Mira', C))).toBe('Start a game first.');
+});
+
+test.each([
+  ['  ', 'Write a player name.'],
+  ['x'.repeat(25), 'Use at most 24 characters for the name.'],
+  ['x'.repeat(24), 'accepted'],
+])('the player name "%s" gives: %s', (name, answer) => {
+  expect(reason(startGame(name, SAMPLE, C))).toBe(answer);
+  expect(reason(namePlayer(start, name, C))).toBe(answer);
 });

@@ -59,19 +59,42 @@ export function setContent(s: GameState, content: Content, c: Clock): Result {
   return accept(c, { type: 'content_set', content });
 }
 
+export const NAME_MAX = 24;
+const clean = (text: string) => text.trim().replace(/\s+/g, ' ');
+
+function nameProblem(name: string): string | null {
+  if (!name) return 'Write a player name.';
+  return name.length > NAME_MAX ? `Use at most ${NAME_MAX} characters for the name.` : null;
+}
+
+/** The player's own game, with this content to begin with. */
+export function startGame(name: string, content: Content, c: Clock): Result {
+  const playerName = clean(name);
+  const problem = nameProblem(playerName);
+  return problem ? refuse(problem) : accept(c, { type: 'content_set', content: { ...content, playerName } });
+}
+
+export function namePlayer(s: GameState, text: string, c: Clock): Result {
+  if (!s.content) return refuse(NO_GAME);
+  const name = clean(text);
+  const problem = nameProblem(name);
+  return problem ? refuse(problem) : accept(c, { type: 'player_named', name });
+}
+
 /** The XP sizes for a quest that the player writes. An imported quest can have another size. */
 export const QUEST_XP: Record<Cadence, readonly number[]> = { daily: [10, 15, 20, 25], weekly: [150], milestone: [100, 200, 300] };
 export const TITLE_MAX = 60;
+const NO_GAME = 'Start a game first.';
 const QUEST_GONE = 'This quest was removed.';
 
 /** A draft with no id is a new quest. */
 export type QuestDraft = Omit<Quest, 'id'> & { id?: string };
 
 export function saveQuest(s: GameState, draft: QuestDraft, c: Clock): Result {
-  if (!s.content) return refuse('Start a game first.');
+  if (!s.content) return refuse(NO_GAME);
   const old = s.content.quests.find((q) => q.id === draft.id);
   if (draft.id && !old) return refuse(QUEST_GONE);
-  const title = draft.title.trim().replace(/\s+/g, ' ');
+  const title = clean(draft.title);
   if (!title) return refuse('Write a name for the quest.');
   if (title.length > TITLE_MAX) return refuse(`Use at most ${TITLE_MAX} characters for the name.`);
   const { stat, xp, cadence } = draft;

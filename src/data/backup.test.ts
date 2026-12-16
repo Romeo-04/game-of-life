@@ -15,6 +15,7 @@ const events: GameEvent[] = [
   { ...at('8'), type: 'voided', targetId: '2' },
   { ...at('9'), type: 'quest_set', quest: SAMPLE.quests[1]! },
   { ...at('10'), type: 'quest_removed', questId: 'read' },
+  { ...at('11'), type: 'player_named', name: 'MIRA VALE' },
 ];
 
 test('a backup gives back the same events', () => {
@@ -27,6 +28,7 @@ test.each([
   ['another kind of file', '{"hello":1}'],
   ['an unknown event', broken({ type: 'cheat' })],
   ['a quest change with no quest', broken({ type: 'quest_set', quest: undefined })],
+  ['a new name with no text', broken({ type: 'player_named', name: '' })],
   ['a wrong date', broken({ localDate: 'yesterday' })],
   ['XP that is text', broken({ quest: { ...SAMPLE.quests[0], xp: '15' } })],
   ['negative XP', broken({ quest: { ...SAMPLE.quests[0], xp: -15 } })],

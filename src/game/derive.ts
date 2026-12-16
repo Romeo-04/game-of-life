@@ -76,8 +76,8 @@ export function derive(events: GameEvent[], today: string): GameState {
     award(event, boss.stat, withBonus(boss.xp, bonusOn(event.localDate)));
   };
 
-  const changeQuests = (change: (quests: Quest[]) => Quest[]) => {
-    if (content) content = { ...content, quests: change(content.quests) };
+  const edit = (change: (old: Content) => Partial<Content>) => {
+    if (content) content = { ...content, ...change(content) };
   };
 
   for (const e of active) {
@@ -117,13 +117,16 @@ export function derive(events: GameEvent[], today: string): GameState {
         if (content.boss) payBoss(e, content.boss);
         break;
       case 'quest_set':
-        changeQuests((quests) => {
+        edit(({ quests }) => {
           const i = quests.findIndex((q) => q.id === e.quest.id);
-          return i < 0 ? [...quests, e.quest] : quests.with(i, e.quest);
+          return { quests: i < 0 ? [...quests, e.quest] : quests.with(i, e.quest) };
         });
         break;
       case 'quest_removed':
-        changeQuests((quests) => quests.filter((q) => q.id !== e.questId));
+        edit(({ quests }) => ({ quests: quests.filter((q) => q.id !== e.questId) }));
+        break;
+      case 'player_named':
+        edit(() => ({ playerName: e.name }));
         break;
       case 'day_planned':
         planned = e.questIds;

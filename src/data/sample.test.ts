@@ -14,10 +14,11 @@ test('only a history that never held own content is a sample game', () => {
   expect(isSampleGame([set('a', SAMPLE), undone('a'), set('b', OWN)])).toBe(false);
 });
 
-test('a sample game with a changed quest is the player\'s own game', () => {
+test('a sample game with a change is the player\'s own game', () => {
   const at = { occurredAt: '2027-03-02T08:00:00.000Z', localDate: '2027-03-02' };
   expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'quest_set', quest: { ...SAMPLE.quests[0]!, id: 'mine' } }])).toBe(false);
   expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'quest_removed', questId: 'read' }])).toBe(false);
+  expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'player_named', name: 'MIRA VALE' }])).toBe(false);
 });
 
 test('the sample rewards are not own rewards', () => {

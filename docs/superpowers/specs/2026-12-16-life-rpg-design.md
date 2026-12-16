@@ -58,6 +58,8 @@ tap -> event -> saved on the device -> derive() -> screen + scene
   coins, streak, boss, badges and arc. The same events give the same game on every device.
 - **Content is data.** Quests, rewards, boss and badges come from a private file that the player
   imports. The repository holds only a made-up sample.
+- **A start needs only a player name** (added 2026-12-17). The own game begins at zero with the quests,
+  rewards, badges and boss of the sample. A new name later is one event and keeps the progress.
 - **The player can change quests in the game** (added 2026-12-17). A change is one event, so XP that was
   earned before stays the same. A later import of game content replaces all quests.
 
@@ -91,7 +93,7 @@ tap -> event -> saved on the device -> derive() -> screen + scene
 | Quests | Every quest in one place: add, edit, remove, and choose up to three daily quests for Today. Undo stays for 10 seconds. Added 2026-12-17. |
 | Shop | Rewards as collectible panels. Says how many coins are missing. |
 | Story | Arc gallery (locked arcs are black panels), badges, weekly recap that can be copied as text. |
-| Settings | Login, import content, export a backup, replay scenes, reduce motion. |
+| Settings | Login, player name, import content, export a backup, replay scenes, reduce motion. |
 
 ## Arcs: the spectrum
 
