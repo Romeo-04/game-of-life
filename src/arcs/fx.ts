@@ -71,6 +71,41 @@ export function pageCopy(className = ''): HTMLElement {
   return frame;
 }
 
+export interface Shard {
+  /** Corners in percent of the stage. */
+  points: [number, number][];
+  /** Centre in percent. */
+  x: number;
+  y: number;
+  clip: string;
+  /** 0 for the pieces at the point of impact, 1 for the outer pieces. */
+  ring: number;
+}
+
+/** Pieces of a broken pane around the point of impact (percent). Together they fill the stage. */
+export function shards(seed: number, x = 50, y = 50, spokes = 9, rings = 3): Shard[] {
+  const r = random(seed);
+  const angles = Array.from({ length: spokes }, (_, i) => ((i + r(-0.3, 0.3)) / spokes) * Math.PI * 2);
+  const radii = Array.from({ length: rings + 1 }, (_, i) => (i === rings ? 240 : 9 * 2.3 ** i));
+  const grid = radii.map((radius, ring) => angles.map((a): [number, number] => {
+    const far = ring === rings ? radius : radius * r(0.75, 1.3);
+    return [x + Math.cos(a) * far, y + Math.sin(a) * far];
+  }));
+  const out: Shard[] = [];
+  const add = (points: [number, number][], ring: number) => {
+    const seen = points.map(([px, py]): [number, number] => [Math.min(100, Math.max(0, px)), Math.min(100, Math.max(0, py))]);
+    const cx = seen.reduce((s, p) => s + p[0], 0) / seen.length;
+    const cy = seen.reduce((s, p) => s + p[1], 0) / seen.length;
+    out.push({ points, x: cx, y: cy, ring: ring / rings, clip: `polygon(${points.map((p) => `${p[0].toFixed(2)}% ${p[1].toFixed(2)}%`).join(',')})` });
+  };
+  for (let s = 0; s < spokes; s++) {
+    const n = (s + 1) % spokes;
+    add([[x, y], grid[0]![s]!, grid[0]![n]!], 0);
+    for (let ring = 0; ring < rings; ring++) add([grid[ring]![s]!, grid[ring + 1]![s]!, grid[ring + 1]![n]!, grid[ring]![n]!], ring + 1);
+  }
+  return out;
+}
+
 export interface Paper { canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D; width: number; height: number }
 
 /** A 2D canvas that fills `host`. Draw in CSS pixels. Null when the browser has no canvas. */
