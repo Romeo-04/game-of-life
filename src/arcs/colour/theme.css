@@ -1,0 +1,92 @@
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+
+[data-arc='colour'] {
+  --page: #faf3e3;
+  --ink: #14192b;
+  --muted: #5a5d70;
+  --edge: #1a4fae;
+  --edge-strong: #c8901f;
+  --on-edge: #fffaf0;
+  --panel-clip: inset(0 round 46% 46% 3px 3px / 42% 42% 3px 3px);
+  --font-display: 'Palatino Linotype', Palatino, 'Book Antiqua', Georgia, 'Noto Serif', serif;
+  --font-body: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  --font-mono: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+}
+
+/* The app was made for a dark page. Here it is bright. */
+[data-arc='colour'] { color-scheme: light; --line: #d9c9a0; --raised: #fffaf0; --glow: #f2d48a66; }
+[data-look='colour'] :is(h1, h2, h3) { font-style: italic; font-weight: 700; text-transform: none; letter-spacing: -0.015em; }
+[data-look='colour'] .hero h1 { rotate: 0deg; font-size: clamp(70px, 7.4vw, 118px); line-height: 0.96; letter-spacing: -0.035em; text-shadow: none; }
+[data-look='colour'] .hero h1 span { padding: 0 0.14em 0.1em 0; }
+[data-look='colour'] .hero h1 span:last-child { margin-left: 0.5em; margin-top: -0.1em; color: transparent; background: linear-gradient(96deg, #1a4fae 6%, #7b2f9e 34%, #c32458 62%, #b8620a 92%); background-clip: text; }
+[data-look='colour'] .hero-panel { clip-path: none; mask-image: linear-gradient(#000 80%, transparent); }
+[data-look='colour'] .hero-panel::after { background: linear-gradient(90deg, #faf3e3 4%, #faf3e3cc 20%, transparent 46%), linear-gradient(0deg, #faf3e3, transparent 30%); }
+[data-look='colour'] :is(.section-title h2, .screen-head h1, .welcome h1) { rotate: 0deg; }
+[data-look='colour'] .brand span { background: linear-gradient(120deg, #1a4fae, #c32458 55%, #e5a52a); clip-path: ellipse(34% 50% at 50% 50%); rotate: 28deg; }
+[data-look='colour'] .quest { filter: drop-shadow(0 0 1px #c8901f) drop-shadow(0 8px 12px #7a5a1a33); }
+[data-look='colour'] .quest-shell img { object-position: 50% 0; filter: grayscale(1) contrast(1.12) brightness(1.08); opacity: 0.85; }
+[data-look='colour'] .quest[data-done] img { filter: none; opacity: 1; }
+[data-look='colour'] .quest-shell::after { background: linear-gradient(0deg, #fffaf0 26%, #fffaf0ee 38%, transparent 68%); }
+[data-look='colour'] .quest-index { display: none; }
+[data-look='colour'] .quest-stat { top: 14px; right: auto; left: 50%; translate: -50% 0; rotate: 0deg; }
+[data-look='colour'] .finish { clip-path: none; border-radius: 3px; }
+[data-look='colour'] .reward { box-shadow: 0 10px 22px #7a5a1a2e; border-color: #c8901f; rotate: 0deg; }
+[data-look='colour'] .reward-price { text-shadow: none; }
+[data-look='colour'] .arc { background: #e9dcc0; }
+[data-look='colour'] .stat-level { font-style: italic; font-weight: 700; }
+[data-look='colour'] .meter i { background: linear-gradient(90deg, #1a4fae, #c32458 60%, #e5a52a); }
+
+.colour-fill { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.colour-gold { color: transparent; background: linear-gradient(105deg, transparent 42%, #fffdf0 49%, #fffdf0 51%, transparent 58%) 120% 0 / 260% 100% no-repeat, linear-gradient(168deg, #f6cf5e 8%, #b87a12 34%, #f4c64c 52%, #94600c 74%, #dca332 94%); background-clip: text; filter: drop-shadow(0 2px 0 #7a4c08) drop-shadow(0 6px 10px #7a5a1a55); }
+
+/* Quest clear */
+.colour-clear { position: absolute; inset: 0; overflow: hidden; clip-path: var(--panel-clip); }
+.colour-gain { position: absolute; isolation: isolate; inset: 46% 0 auto; text-align: center; }
+.colour-gain .colour-gold { font: italic 700 104px/1.05 var(--font-display); padding-bottom: 6px; }
+.colour-gain::before { content: ''; position: absolute; z-index: -1; inset: -24% 4% -12%; background: radial-gradient(closest-side, #fffaf0 52%, #fffaf0d9 68%, transparent); }
+.colour-unit { width: max-content; margin: 0 auto; padding: 3px 12px; background: #fffaf0; color: #14192b; font: 700 16px/1.3 var(--font-body); letter-spacing: 0.1em; text-transform: uppercase; }
+
+/* Level up and awakening */
+.colour-scene { isolation: isolate; position: absolute; inset: 0; overflow: hidden; background: #faf3e3; color: #14192b; font-family: var(--font-body); }
+.colour-scene-dark { background: #07090f; }
+.colour-drained { filter: invert(1) grayscale(1) contrast(1.25) brightness(0.9); }
+.colour-copy { position: absolute; left: 6%; top: 17%; width: 36%; perspective: 1100px; }
+.colour-kicker { width: max-content; padding-bottom: 7px; border-bottom: 3px solid #c8901f; font-size: 22px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; }
+.colour-number { position: relative; height: clamp(250px, 31vw, 460px); font: italic 700 clamp(270px, 34vw, 500px) / 0.98 var(--font-display); letter-spacing: -0.05em; }
+.colour-old, .colour-new { position: absolute; left: -0.02em; top: -0.04em; padding: 0 0.16em 0.12em 0.04em; white-space: nowrap; }
+.colour-score { display: flex; gap: clamp(20px, 2.6vw, 42px); margin-top: 14px; }
+.colour-fact { font-size: 17px; font-weight: 500; letter-spacing: 0.05em; white-space: nowrap; color: #4c4f62; }
+.colour-value { font: italic 700 clamp(32px, 3.2vw, 48px) / 1.2 var(--font-display); color: #14192b; }
+.colour-theatre { position: absolute; inset: 0; perspective: 1300px; z-index: 60; }
+.colour-door { position: absolute; top: 0; bottom: 0; width: 50.1%; display: flex; background: #050507; transform-origin: 0 50%; backface-visibility: visible; }
+.colour-door-left { left: 0; }
+.colour-door-right { right: 0; transform-origin: 100% 50%; }
+.colour-strip { position: relative; flex: 1; overflow: hidden; }
+.colour-strip img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; }
+.colour-crack { position: absolute; z-index: 61; top: -5%; bottom: -5%; left: 50%; width: 90px; margin-left: -45px; background: linear-gradient(90deg, transparent, #ffe9a8aa 30%, #fff 46%, #fff 54%, #ffe9a8aa 70%, transparent); }
+.colour-plane { position: absolute; left: 50%; top: 50%; width: 64vh; height: 92vh; margin: -46vh 0 0 -32vh; padding: 1.6vh; background: #fffaf0; box-shadow: 0 3vh 5vh #3a2a0a55; will-change: transform; }
+.colour-plane img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.colour-lead { position: absolute; left: 50%; top: 50%; height: 74vh; aspect-ratio: 903 / 1300; margin: -37vh 0 0 -25.7vh; will-change: transform; }
+.colour-lead img { display: block; width: 100%; height: 100%; }
+.colour-plane-name { position: absolute; left: 4%; bottom: 4%; padding: 0 0.3em; background: #fffaf0; font: italic 700 13vh/1.15 var(--font-display); color: #1a4fae; }
+.colour-fx { z-index: 50; }
+.colour-ribbon { position: absolute; z-index: 55; left: -6%; right: -6%; bottom: 13%; padding: 20px 0 24px; text-align: center; background: linear-gradient(180deg, #fffdf6, #f3e3bd 46%, #fffaf0 60%, #ecd7a4); box-shadow: 0 12px 30px #3a2a0a55; }
+.colour-line { font: italic 700 clamp(34px, 5vw, 76px) / 1.1 var(--font-display); color: #14192b; }
+.colour-copy-arc { z-index: 52; top: 18%; width: 44%; }
+.colour-title { margin: 20px 0 22px; font: italic 700 clamp(110px, 11.6vw, 176px) / 0.94 var(--font-display); letter-spacing: -0.045em; }
+.colour-word { width: max-content; padding: 0 0.16em 0.16em 0.04em; margin-bottom: -0.14em; color: transparent; background: linear-gradient(96deg, #1a4fae 4%, #7b2f9e 18%, #c32458 32%, #c9670a 46%, #1a4fae 60%, #7b2f9e 76%, #c32458 100%) 0 0 / 230% 100%; background-clip: text; }
+
+@media (max-width: 699px) {
+  [data-look='colour'] .hero h1 { font-size: 58px; }
+  [data-look='colour'] .hero-panel::after { background: linear-gradient(0deg, #faf3e3 14%, #faf3e3dd 32%, transparent 50%); }
+  [data-look='colour'] .quest-shell { --panel-clip: inset(0 round 50% 50% 3px 3px / 46% 46% 3px 3px); }
+  .colour-copy { left: 6%; right: 6%; top: auto; bottom: 116px; width: auto; }
+  .colour-number { height: 206px; font-size: 220px; }
+  .colour-score { justify-content: space-between; gap: 8px; margin-top: 6px; }
+  .colour-fact { font-size: 15px; }
+  .colour-value { font-size: 31px; }
+  .colour-title { margin: 12px 0 12px; font-size: 98px; }
+  .colour-plane { width: 42vh; height: 60vh; margin: -30vh 0 0 -21vh; padding: 1vh; }
+  .colour-plane-name { font-size: 9vh; }
+}

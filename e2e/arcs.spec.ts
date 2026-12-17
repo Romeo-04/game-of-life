@@ -12,11 +12,16 @@ const ALMOST_VIOLET = ALMOST_EDGE.map(later);
 const latest = (e: GameEvent): GameEvent => (e.type === 'quest_done' && e.id === 'int-1' ? { ...e, quest: { ...e.quest, xp: 3665 } } : e);
 const RED = PLAYED.map(latest);
 const ALMOST_RED = ALMOST_EDGE.map(latest);
+/** Ten INT levels later, at total level 30, where Full Colour starts. */
+const last = (e: GameEvent): GameEvent => (e.type === 'quest_done' && e.id === 'int-1' ? { ...e, quest: { ...e.quest, xp: 6665 } } : e);
+const COLOUR = PLAYED.map(last);
+const ALMOST_COLOUR = ALMOST_EDGE.map(last);
 const LOOKS = [
   { name: 'First Draft', arc: 'draft', log: ALMOST_EDGE },
   { name: 'Blue Edge', arc: 'edge', log: PLAYED },
   { name: 'Violet Hour', arc: 'violet', log: VIOLET },
   { name: 'Red Page', arc: 'red', log: RED },
+  { name: 'Full Colour', arc: 'colour', log: COLOUR },
 ];
 const AWAKENING = 'Level up. WIS is now level 2. Total level 8. A new arc starts: Blue Edge.';
 const look = (page: Page) => page.evaluate(() => document.documentElement.dataset.arc);
@@ -49,7 +54,7 @@ test('the quest that opens an arc plays only the awakening, then the look change
   expect(await look(page)).toBe('edge');
 });
 
-for (const { name, log } of [{ name: 'Blue Edge', log: ALMOST_EDGE }, { name: 'Violet Hour', log: ALMOST_VIOLET }, { name: 'Red Page', log: ALMOST_RED }]) {
+for (const { name, log } of [{ name: 'Blue Edge', log: ALMOST_EDGE }, { name: 'Violet Hour', log: ALMOST_VIOLET }, { name: 'Red Page', log: ALMOST_RED }, { name: 'Full Colour', log: ALMOST_COLOUR }]) {
   test(`the awakening of ${name} starts from the page in its old look`, async ({ page }) => {
     await openGame(page, log);
     const lettering = (root: string) => page.evaluate((from) => ['.hero h1', 'h2', '.quest h3', '.finish'].map((part) => {
@@ -181,12 +186,12 @@ test('a scene ends when the player leaves the screen', async ({ page }) => {
   expect(left).toBe(0);
 });
 
-for (const [label, arc] of [['Arc 1: First Draft', 'draft'], ['Arc 2: Blue Edge', 'edge'], ['Arc 3: Violet Hour', 'violet'], ['Arc 4: Red Page', 'red']] as const) {
+for (const [label, arc] of [['Arc 1: First Draft', 'draft'], ['Arc 2: Blue Edge', 'edge'], ['Arc 3: Violet Hour', 'violet'], ['Arc 4: Red Page', 'red'], ['Arc 5: Full Colour', 'colour']] as const) {
   const name = label.slice(7);
-  test(`${name} can be replayed from Red Page`, async ({ page }) => {
+  test(`${name} can be replayed from Full Colour`, async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-    await openGame(page, RED);
+    await openGame(page, COLOUR);
     await page.goto('./#story');
     await page.getByRole('button', { name: `Replay ${name}` }).click();
     const scene = page.getByRole('dialog', { name: label });
