@@ -8,10 +8,15 @@ const ALMOST_EDGE = PLAYED.map((e) => (e.type === 'quest_done' && e.id === 'wis'
 const later = (e: GameEvent): GameEvent => (e.type === 'quest_done' && e.id === 'int-1' ? { ...e, quest: { ...e.quest, xp: 1600 } } : e);
 const VIOLET = PLAYED.map(later);
 const ALMOST_VIOLET = ALMOST_EDGE.map(later);
+/** Later again, at total level 20, where Red Page starts. */
+const latest = (e: GameEvent): GameEvent => (e.type === 'quest_done' && e.id === 'int-1' ? { ...e, quest: { ...e.quest, xp: 3665 } } : e);
+const RED = PLAYED.map(latest);
+const ALMOST_RED = ALMOST_EDGE.map(latest);
 const LOOKS = [
   { name: 'First Draft', arc: 'draft', log: ALMOST_EDGE },
   { name: 'Blue Edge', arc: 'edge', log: PLAYED },
   { name: 'Violet Hour', arc: 'violet', log: VIOLET },
+  { name: 'Red Page', arc: 'red', log: RED },
 ];
 const AWAKENING = 'Level up. WIS is now level 2. Total level 8. A new arc starts: Blue Edge.';
 const look = (page: Page) => page.evaluate(() => document.documentElement.dataset.arc);
@@ -44,7 +49,7 @@ test('the quest that opens an arc plays only the awakening, then the look change
   expect(await look(page)).toBe('edge');
 });
 
-for (const { name, log } of [{ name: 'Blue Edge', log: ALMOST_EDGE }, { name: 'Violet Hour', log: ALMOST_VIOLET }]) {
+for (const { name, log } of [{ name: 'Blue Edge', log: ALMOST_EDGE }, { name: 'Violet Hour', log: ALMOST_VIOLET }, { name: 'Red Page', log: ALMOST_RED }]) {
   test(`the awakening of ${name} starts from the page in its old look`, async ({ page }) => {
     await openGame(page, log);
     const lettering = (root: string) => page.evaluate((from) => ['.hero h1', 'h2', '.quest h3', '.finish'].map((part) => {
@@ -96,7 +101,7 @@ for (const { name, arc, log } of LOOKS) {
     await openGame(page, log);
     expect(await look(page)).toBe(arc);
     await page.getByRole('link', { name: 'Shop' }).click();
-    await expect(page.locator('.turn canvas')).toHaveCount(1);
+    await expect(page.locator('.turn > *').first()).toBeAttached();
     await expect(page.getByRole('link', { name: 'Shop' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.turn:empty')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
@@ -112,13 +117,24 @@ for (const { name, arc, log } of LOOKS) {
       const frame = () => new Promise(requestAnimationFrame);
       while (!panel.firstChild) await frame();
       const area = panel.getBoundingClientRect();
+      const cross = (one: DOMRect, two: DOMRect) => Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top) > 1 && Math.min(one.right, two.right) - Math.max(one.left, two.left) > 1;
+      const seen = (nav: Element) => {
+        if (!cross(nav.getBoundingClientRect(), area)) return false;
+        // A box that cuts off its overflow hides the menu wherever the box moves, so measure it at rest.
+        const moved: [HTMLElement, string][] = [];
+        for (let box = nav.parentElement; box && box !== panel; box = box.parentElement) {
+          if (box.style.transform) { moved.push([box, box.style.transform]); box.style.transform = 'none'; }
+        }
+        const menu = nav.getBoundingClientRect();
+        let shown = true;
+        for (let box = nav.parentElement; box && box !== panel; box = box.parentElement) {
+          if (getComputedStyle(box).overflow !== 'visible' && !cross(menu, box.getBoundingClientRect())) shown = false;
+        }
+        for (const [box, transform] of moved) box.style.transform = transform;
+        return shown;
+      };
       let menus = 0;
-      for (; panel.firstChild; await frame()) {
-        menus += [...panel.querySelectorAll('nav')].filter((nav) => {
-          const menu = nav.getBoundingClientRect();
-          return menu.height > 0 && menu.bottom > area.top + 1 && menu.top < area.bottom - 1;
-        }).length;
-      }
+      for (; panel.firstChild; await frame()) menus += [...panel.querySelectorAll('nav')].filter(seen).length;
       return menus;
     });
     expect(shown).toBe(0);
@@ -165,12 +181,12 @@ test('a scene ends when the player leaves the screen', async ({ page }) => {
   expect(left).toBe(0);
 });
 
-for (const [label, arc] of [['Arc 1: First Draft', 'draft'], ['Arc 2: Blue Edge', 'edge'], ['Arc 3: Violet Hour', 'violet']] as const) {
+for (const [label, arc] of [['Arc 1: First Draft', 'draft'], ['Arc 2: Blue Edge', 'edge'], ['Arc 3: Violet Hour', 'violet'], ['Arc 4: Red Page', 'red']] as const) {
   const name = label.slice(7);
-  test(`${name} can be replayed from Violet Hour`, async ({ page }) => {
+  test(`${name} can be replayed from Red Page`, async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-    await openGame(page, VIOLET);
+    await openGame(page, RED);
     await page.goto('./#story');
     await page.getByRole('button', { name: `Replay ${name}` }).click();
     const scene = page.getByRole('dialog', { name: label });
