@@ -20,12 +20,12 @@
   --draft-space: 8px;
 }
 
-[data-arc='draft'] :is(.hero-panel, .quest-shell) { isolation: isolate; }
-[data-arc='draft'] :is(.hero-art, .quest-shell img) { mix-blend-mode: luminosity; }
-[data-arc='draft'] .hero-panel { clip-path: var(--panel-clip); }
-[data-arc='draft'] :is(.quest-shell, .side-quest, .player) { outline: 1px solid var(--muted); outline-offset: -8px; }
-[data-arc='draft'] .quest-shell::before { content: ''; position: absolute; z-index: 1; inset: 4px 8px 8px 4px; border: 1px solid var(--muted); rotate: -0.6deg; pointer-events: none; }
-[data-arc='draft'] .hero h1 { letter-spacing: -0.025em; rotate: -2deg; font-size: clamp(64px, 6vw, 96px); }
+[data-look='draft'] :is(.hero-panel, .quest-shell) { isolation: isolate; }
+[data-look='draft'] :is(.hero-art, .quest-shell img) { mix-blend-mode: luminosity; }
+[data-look='draft'] .hero-panel { clip-path: var(--panel-clip); }
+[data-look='draft'] :is(.quest-shell, .side-quest, .player) { outline: 1px solid var(--muted); outline-offset: -8px; }
+[data-look='draft'] .quest-shell::before { content: ''; position: absolute; z-index: 1; inset: 4px 8px 8px 4px; border: 1px solid var(--muted); rotate: -0.6deg; pointer-events: none; }
+[data-look='draft'] .hero h1 { letter-spacing: -0.025em; rotate: -2deg; font-size: clamp(64px, 6vw, 96px); }
 
 .draft-scene { position: absolute; inset: 0; overflow: hidden; isolation: isolate; background: var(--draft-dark, #141414); color: var(--draft-paper, #e5e1d8); perspective: 1100px; }
 .draft-canvas, .draft-image, .draft-page, .draft-rub, .draft-wash, .draft-grain { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
@@ -72,7 +72,7 @@
 .draft-total strong { font: 32px var(--font-display); }
 
 @media (max-width: 699px) {
-  [data-arc='draft'] .hero h1 { font-size: 56px; }
+  [data-look='draft'] .hero h1 { font-size: 56px; }
   .draft-image { object-position: 58% 0; }
   .draft-wash { background: linear-gradient(0deg, #141414 4%, #141414f5 29%, #141414a6 47%, transparent 66%); }
   .draft-copy { left: 6%; top: auto; bottom: 16%; width: 88%; }

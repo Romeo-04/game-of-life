@@ -35,6 +35,18 @@ test('the quest that opens an arc plays only the awakening, then the look change
   expect(await look(page)).toBe('edge');
 });
 
+test('the awakening starts from the page in its old look', async ({ page }) => {
+  await openGame(page, ALMOST_EDGE);
+  const lettering = (root: string) => page.evaluate((from) => ['.hero h1', 'h2', '.quest h3', '.finish'].map((part) => {
+    const { color, backgroundColor, fontFamily, fontWeight, letterSpacing } = getComputedStyle(document.querySelector(`${from} ${part}`)!);
+    return { part, color, backgroundColor, fontFamily, fontWeight, letterSpacing };
+  }), root);
+  const before = await lettering('[data-page]');
+  await questButton(page, 'Write 3 journal lines').click();
+  await expect(page.locator('.stage .fx-page').first()).toBeAttached();
+  expect(await lettering('.stage .fx-page')).toEqual(before);
+});
+
 test('undo brings the old look back, and the awakening does not play twice', async ({ page }) => {
   await openGame(page, ALMOST_EDGE);
   await questButton(page, 'Write 3 journal lines').click();
