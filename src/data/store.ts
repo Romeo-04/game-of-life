@@ -2,6 +2,8 @@ import { type DBSchema, openDB } from 'idb';
 import type { GameEvent } from '../game/types';
 
 export interface EventStore {
+  /** `local`, or the id of the player whose game this is. */
+  readonly name: string;
   all(): Promise<GameEvent[]>;
   /** Saves events with new ids. They are on their way to the device before this returns, so closing the app cannot lose them. */
   save(events: GameEvent[]): Promise<void>;
@@ -34,6 +36,7 @@ export async function openStore(name = 'local'): Promise<EventStore> {
     }
   };
   return {
+    name,
     all: () => withRetry(async () => db.getAll('events')),
     async save(events) {
       await withRetry(async () => {

@@ -19,6 +19,8 @@ export interface Game {
   act(action: Action): Outcome;
   /** Adds events from a file. Resolves when they are on the device. */
   addAll(events: GameEvent[]): Promise<void>;
+  /** The open database of this player on the device, for sync. */
+  store: EventStore | null;
 }
 
 function merge(a: GameEvent[], b: GameEvent[]): GameEvent[] {
@@ -28,9 +30,13 @@ function merge(a: GameEvent[], b: GameEvent[]): GameEvent[] {
 const MINUTE = 60_000;
 const NEW_DAY = 'A new day started. Check the page, then tap again.';
 
-/** `onSave(false)`: the last steps are not on the device yet. `onSave(true)`: they are now. */
-export function useGame(onSave: (ok: boolean) => void): Game {
+/**
+ * `onSave(false)`: the last steps are not on the device yet. `onSave(true)`: they are now.
+ * `storeName` picks the database on the device: `local`, or the id of the player who logged in.
+ */
+export function useGame(onSave: (ok: boolean) => void, storeName = 'local'): Game {
   const [status, setStatus] = useState<Game['status']>('loading');
+  const [opened, setOpened] = useState<EventStore | null>(null);
   const [events, setEvents] = useState<GameEvent[]>([]);
   const [today, setToday] = useState(() => clock().today);
   const latest = useRef<GameEvent[]>([]);
@@ -90,10 +96,20 @@ export function useGame(onSave: (ok: boolean) => void): Game {
     };
     const start = async () => {
       try {
-        store.current ??= await openStore();
+        // Another player's game never shows, not even for a moment.
+        store.current = null;
+        latest.current = [];
+        unsaved.current = [];
+        setEvents([]);
+        setOpened(null);
+        setStatus('loading');
+        const next = await openStore(storeName);
+        if (closed) return;
+        store.current = next;
         await load();
         if (closed) return;
-        unsubscribe = store.current.subscribe(() => void load().catch(() => {}));
+        unsubscribe = next.subscribe(() => void load().catch(() => {}));
+        setOpened(next);
         setStatus('ready');
       } catch {
         if (!closed) setStatus('failed');
@@ -113,7 +129,7 @@ export function useGame(onSave: (ok: boolean) => void): Game {
       document.removeEventListener('visibilitychange', wake);
       window.removeEventListener('focus', wake);
     };
-  }, [put, save, showDay]);
+  }, [put, save, showDay, storeName]);
 
   const act = useCallback((action: Action): Outcome => {
     const c = clock();
@@ -140,5 +156,5 @@ export function useGame(onSave: (ok: boolean) => void): Game {
   }, [put]);
 
   const state = useMemo(() => derive(events, today), [events, today]);
-  return { status, events, today, state, act, addAll };
+  return { status, events, today, state, act, addAll, store: opened };
 }

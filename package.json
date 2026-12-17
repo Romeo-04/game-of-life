@@ -18,6 +18,7 @@
     "@fontsource/bangers": "^5.3.1",
     "@fontsource/barlow-condensed": "^5.3.1",
     "@fontsource/space-mono": "^5.3.1",
+    "@supabase/supabase-js": "2.120.1",
     "gsap": "^3.15.1",
     "idb": "^8.0.4",
     "react": "^19.3.1",
