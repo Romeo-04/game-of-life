@@ -75,6 +75,23 @@ test('a page turn covers the change of screen and leaves nothing behind', async 
   await expect(page.locator('.turn:empty')).toHaveCount(1);
 });
 
+test('the quest clear shows no copy of the menu inside the quest panel', async ({ page }) => {
+  await openGame(page, ALMOST_EDGE);
+  const shown = await page.evaluate(async () => {
+    const button = document.querySelector<HTMLElement>('[aria-label="Finish Train or walk 8,000 steps"]')!;
+    button.scrollIntoView({ block: 'center' });
+    button.click();
+    const panel = document.querySelector('.stage-panel')!;
+    while (!panel.querySelector('nav')) await new Promise(requestAnimationFrame);
+    const area = panel.getBoundingClientRect();
+    return [...panel.querySelectorAll('nav')].some((nav) => {
+      const menu = nav.getBoundingClientRect();
+      return menu.height > 0 && menu.bottom > area.top + 1 && menu.top < area.bottom - 1;
+    });
+  });
+  expect(shown).toBe(false);
+});
+
 test('two fast page turns end on the last screen', async ({ page }) => {
   await openGame(page, ALMOST_EDGE);
   await page.evaluate(() => { window.location.hash = '#shop'; setTimeout(() => { window.location.hash = '#story'; }, 80); });
