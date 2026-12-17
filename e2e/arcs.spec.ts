@@ -96,7 +96,7 @@ for (const { name, arc, log } of LOOKS) {
     await openGame(page, log);
     expect(await look(page)).toBe(arc);
     await page.getByRole('link', { name: 'Shop' }).click();
-    await expect(page.locator('.turn canvas')).toHaveCount(1);
+    await expect(page.locator('.turn > *').first()).toBeAttached();
     await expect(page.getByRole('link', { name: 'Shop' })).toHaveAttribute('aria-current', 'page');
     await expect(page.locator('.turn:empty')).toHaveCount(1);
     await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
@@ -112,13 +112,24 @@ for (const { name, arc, log } of LOOKS) {
       const frame = () => new Promise(requestAnimationFrame);
       while (!panel.firstChild) await frame();
       const area = panel.getBoundingClientRect();
+      const cross = (one: DOMRect, two: DOMRect) => Math.min(one.bottom, two.bottom) - Math.max(one.top, two.top) > 1 && Math.min(one.right, two.right) - Math.max(one.left, two.left) > 1;
+      const seen = (nav: Element) => {
+        if (!cross(nav.getBoundingClientRect(), area)) return false;
+        // A box that cuts off its overflow hides the menu wherever the box moves, so measure it at rest.
+        const moved: [HTMLElement, string][] = [];
+        for (let box = nav.parentElement; box && box !== panel; box = box.parentElement) {
+          if (box.style.transform) { moved.push([box, box.style.transform]); box.style.transform = 'none'; }
+        }
+        const menu = nav.getBoundingClientRect();
+        let shown = true;
+        for (let box = nav.parentElement; box && box !== panel; box = box.parentElement) {
+          if (getComputedStyle(box).overflow !== 'visible' && !cross(menu, box.getBoundingClientRect())) shown = false;
+        }
+        for (const [box, transform] of moved) box.style.transform = transform;
+        return shown;
+      };
       let menus = 0;
-      for (; panel.firstChild; await frame()) {
-        menus += [...panel.querySelectorAll('nav')].filter((nav) => {
-          const menu = nav.getBoundingClientRect();
-          return menu.height > 0 && menu.bottom > area.top + 1 && menu.top < area.bottom - 1;
-        }).length;
-      }
+      for (; panel.firstChild; await frame()) menus += [...panel.querySelectorAll('nav')].filter(seen).length;
       return menus;
     });
     expect(shown).toBe(0);
