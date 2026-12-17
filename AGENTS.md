@@ -41,6 +41,11 @@ Cite these by number. Keep the numbers stable.
 3. A missed day pauses a streak. It does not reset the streak. A planned rest day does not break it.
 4. Reward prices change only on the first day of a month.
 
+**Exception to rule 1 (decided by the owner on 2026-12-16).** The player's own events, content and
+login email may be stored in the owner's Supabase project. Limits: only the signed-in player can
+read them, new sign-ups are off, and the name of an employer or an internal work project is never
+entered. Use a code name for these.
+
 ## Work process
 
 - Commit prefixes: `feat:`, `fix:`, `docs:`, `chore:`. Write commits and pull requests without AI
