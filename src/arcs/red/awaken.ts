@@ -50,12 +50,57 @@ const FALL = 5.06;
 /** Where the panes are hit, in percent. */
 const HITS = [[42, 52], [60, 46], [45, 55], [55, 48]] satisfies [number, number][];
 
+/**
+ * The page is torn open from the edge of the screen, and he is behind it. On a laptop the tear runs
+ * down the right side, so his raised hand holds the torn edge. On a phone it runs across the top, so
+ * his fist pulls the edge down.
+ */
+function rip(phone: boolean) {
+  const r = random(53);
+  const node = el('red-rip');
+  const hole = el('red-hole');
+  const art = image('red-art', 'hero');
+  hole.append(art);
+  const shade = el('red-edge-shade');
+  const edge = el('red-edge');
+  shade.append(edge);
+  node.append(hole, shade);
+  const count = phone ? 34 : 48;
+  // Points along the torn line: the place along the line, the place across it, and the width of the fibre.
+  // A slow wander gives the line its shape, a small jitter gives it its rough edge.
+  let wander = 0;
+  const line = Array.from({ length: count + 1 }, (_, i) => {
+    const along = (i / count) * 100;
+    wander = wander * 0.8 + r(-0.9, 0.9);
+    const across = (phone ? 41 - (along / 100) * 3 : 60 - (along / 100) * 4) + wander + r(-0.3, 0.3);
+    return [along, across, r(0.3, 0.9) + (r() < 0.15 ? r(0.6, 1.4) : 0)] as const;
+  });
+  const point = (along: number, across: number) => (phone ? `${along}% ${across}%` : `${across}% ${along}%`);
+  const state = {
+    open: 0,
+    art,
+    node,
+    draw: () => {
+      // At 0 the line sits on the far edge of the screen, at 1 in its place.
+      const far = phone ? 0 : 100;
+      const at = (across: number) => far + (across - far) * state.open;
+      const end = phone ? [point(100, 0), point(0, 0)] : [point(100, 100), point(0, 100)];
+      hole.style.clipPath = `polygon(${line.map(([a, c]) => point(a, at(c))).join(',')},${end.join(',')})`;
+      const side = phone ? 1 : -1;
+      const fibre = line.map(([a, c, f]) => point(a, at(c) + side * f * state.open));
+      edge.style.clipPath = `polygon(${line.map(([a, c]) => point(a, at(c))).join(',')},${fibre.toReversed().join(',')})`;
+    },
+  };
+  state.draw();
+  return state;
+}
+
 interface Pane { node: HTMLElement; pieces: { node: HTMLElement; dx: number; dy: number; spin: number; depth: number }[] }
 
 /** A red drop runs along the lines of the page. The camera breaks through four panes. He stops the last. */
 export const awaken: Scene = (stage, data, options) =>
   run(stage, options, 0.97, (tl) => {
-    preload(...panes, asset('splash'), asset('lead'));
+    preload(...panes, asset('splash'), asset('hero'));
     const root = el('red-scene');
     stage.append(root);
     const { clientWidth: w, clientHeight: h } = root;
@@ -70,8 +115,8 @@ export const awaken: Scene = (stage, data, options) =>
     title.append(...words);
     const result = score(data);
     copy.append(el('red-kicker', 'Arc 4'), title, result);
-    const lead = image('red-lead', 'lead');
-    root.append(copy, lead);
+    const torn = rip(phone);
+    root.append(copy, torn.node);
 
     const focus: [number, number] = phone ? [0.66, 0.5] : [0.5, 0.3];
     const palm = spot(w, h, phone ? [0.72, 0.68] : [0.78, 0.7], focus);
@@ -119,9 +164,10 @@ export const awaken: Scene = (stage, data, options) =>
     tl.to(clock, { time: 8, duration: 8, ease: 'none' })
       .fromTo(line, { opacity: 0, x: -50 }, { opacity: 1, x: 0, duration: 0.1, ease: 'power4.out' }, STOP + 0.16)
       .to(line, { opacity: 0, y: 260, rotation: 9, duration: 0.3, ease: 'power3.in' }, FALL + 0.02)
-      .fromTo(lead, { opacity: 0, scale: 0.28, rotation: -16 }, { opacity: 1, scale: 1.1, rotation: 2, duration: 0.36, ease: 'power3.out' }, FALL + 0.12)
-      .to(lead, { scale: 1, rotation: 0, duration: 0.5, ease: 'power2.inOut' }, FALL + 0.48)
-      .to(lead, { y: -12, duration: 1.6, ease: 'sine.inOut' }, FALL + 1)
+      // When the last picture has fallen, a first pull opens a crack and the second rips the page open. Each pull is a jolt.
+      .fromTo(torn, { open: 0 }, { open: 0.12, duration: 0.08, ease: 'power4.out', onUpdate: torn.draw }, FALL + 0.6)
+      .to(torn, { open: 1, duration: 0.3, ease: 'power4.out', onUpdate: torn.draw }, FALL + 0.82)
+      .fromTo(torn.art, { scale: 1.12 }, { scale: 1, duration: 1.4, ease: 'power3.out' }, FALL + 0.82)
       .fromTo(copy.firstElementChild!, { opacity: 0, x: -40 }, { opacity: 1, x: 0, duration: 0.12, ease: 'power4.out' }, FALL + 0.5)
       .fromTo(result.children, { opacity: 0, scale: 1.7 }, { opacity: 1, scale: 1, duration: 0.1, stagger: 0.09, ease: 'power4.in' }, FALL + 1.25);
     stamp(tl, words[0], FALL + 0.52, -1);

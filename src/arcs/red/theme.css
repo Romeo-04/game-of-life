@@ -54,7 +54,13 @@
 .red-value { font-size: clamp(40px, 4.2vw, 62px); font-weight: 900; line-height: 1; }
 
 .red-line { position: absolute; left: 4%; bottom: 8%; padding: 8px 26px 12px; background: #0b0a0a; clip-path: polygon(0 8%, 22% 0, 51% 6%, 100% 0, 98.6% 46%, 100% 94%, 64% 100%, 30% 93%, 1% 100%, 0.8% 52%); font-size: clamp(30px, 4vw, 60px); font-weight: 900; line-height: 1; }
-.red-lead { position: absolute; right: 1.5%; top: 3.5%; height: 95%; max-width: none; transform-origin: 60% 45%; }
+.red-rip, .red-hole, .red-edge-shade, .red-edge { position: absolute; inset: 0; }
+.red-rip { pointer-events: none; }
+.red-hole { overflow: hidden; background: #0b0a0a; }
+.red-hole .red-art { left: 54%; width: 46%; object-position: 80% 30%; transform-origin: 40% 20%; }
+/* The torn fibre of the page, and its shadow on him. */
+.red-edge-shade { filter: drop-shadow(7px 3px 5px rgb(0 0 0 / 0.6)); }
+.red-edge { background: #fbf7ec; }
 .red-copy-arc { left: 5%; top: 12%; color: #0b0a0a; }
 .red-copy-arc .red-kicker { background: #0b0a0a; color: #f0e6d2; }
 .red-title { margin: 18px 0 26px; font-size: clamp(190px, 25vw, 372px); font-weight: 900; line-height: 0.77; letter-spacing: -0.035em; }
@@ -86,7 +92,8 @@
   .red-fact { font-size: 15px; }
   .red-value { font-size: 36px; }
   .red-line { right: 6%; bottom: 16%; font-size: 42px; }
-  .red-lead { right: auto; left: 50%; top: 1.5%; height: 47%; margin-left: calc(47vh * -0.36); }
+  .red-hole .red-art { left: 0; width: 100%; height: 44%; object-position: 80% 20%; transform-origin: 66% 80%; }
+  .red-edge-shade { filter: drop-shadow(2px 6px 5px rgb(0 0 0 / 0.6)); }
   .red-copy-arc { left: 6%; right: 6%; top: auto; bottom: 112px; }
   .red-title { margin: 8px 0 12px; font-size: 168px; }
 }
