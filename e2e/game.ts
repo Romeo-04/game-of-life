@@ -46,3 +46,5 @@ export async function openGame(page: Page, events: GameEvent[] = PLAYED, time = 
 
 export const stat = (page: Page, name: Stat) => page.getByRole('group', { name: new RegExp(`^${name},`) });
 export const questButton = (page: Page, title: string) => page.getByRole('button', { name: `Finish ${title}` });
+/** Found by its role, so that a copy of the page in a moving scene does not count. */
+export const coins = (page: Page, count: number) => page.getByRole('img', { name: `${count} coins`, exact: true });

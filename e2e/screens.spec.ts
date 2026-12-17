@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import { SAMPLE } from '../src/data/sample';
 import type { Content, GameEvent } from '../src/game/types';
-import { openGame, PLAYED, questButton, stat, TODAY } from './game';
+import { coins, openGame, PLAYED, questButton, stat, TODAY } from './game';
 
 const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
 const upload = (page: Page, label: string, text: string) =>
@@ -12,9 +12,9 @@ test('a reward costs coins, and a purchase can be undone', async ({ page }) => {
   await openGame(page);
   await go(page, 'Shop');
   await page.getByRole('button', { name: 'Buy Game night for 200 coins' }).click();
-  await expect(page.getByLabel('140 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 140)).toBeVisible();
   await page.getByRole('button', { name: 'Undo' }).click();
-  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 340)).toBeVisible();
 });
 
 test('the shop says how many coins are missing', async ({ page }) => {
@@ -86,7 +86,7 @@ test('an exported game can be imported on another device', async ({ page, browse
   await expect(other.getByRole('status')).toContainText('imported');
   await go(other, 'Today');
   await expect(stat(other, 'STR')).toHaveAccessibleName('STR, Body, level 2, 200 XP');
-  await expect(other.getByLabel('360 coins', { exact: true })).toBeVisible();
+  await expect(coins(other, 360)).toBeVisible();
   await other.close();
 });
 
@@ -97,7 +97,7 @@ test('a broken file shows a message and changes nothing', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('Nothing was changed');
   await upload(page, 'Import game content', 'not json');
   await expect(page.getByRole('status')).toContainText('not valid game content');
-  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 340)).toBeVisible();
 });
 
 const MINE: Content = {
@@ -118,7 +118,7 @@ test('own content replaces the sample game and starts from zero', async ({ page 
   await openGame(page);
   await go(page, 'Settings');
   await upload(page, 'Import game content', JSON.stringify(MINE));
-  await expect(page.getByLabel('0 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 0)).toBeVisible();
   await go(page, 'Today');
   await expect(questButton(page, 'Paint for ten minutes')).toBeVisible();
   await expect(page.getByLabel('Total level 4', { exact: true })).toBeVisible();
@@ -133,10 +133,10 @@ test('a backup of the sample game cannot enter or erase an own game', async ({ p
   await go(page, 'Settings');
   await upload(page, 'Import a backup', backupOf(PLAYED.map((e) => ({ ...e, id: `demo-${e.id}` }))));
   await expect(page.getByRole('status')).toContainText('sample game');
-  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 340)).toBeVisible();
   await upload(page, 'Import game content', JSON.stringify(MINE));
   await expect(page.getByRole('status')).toContainText('Game content imported');
-  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 340)).toBeVisible();
 });
 
 test('own progress stays when the sample content is in the history too', async ({ page }) => {
@@ -144,14 +144,14 @@ test('own progress stays when the sample content is in the history too', async (
   await go(page, 'Settings');
   await upload(page, 'Import game content', JSON.stringify(MINE));
   await expect(page.getByRole('status')).toContainText('Game content imported');
-  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 340)).toBeVisible();
 });
 
 test('a double tap buys one reward', async ({ page }) => {
   await openGame(page);
   await go(page, 'Shop');
   await page.getByRole('button', { name: 'Buy Coffee treat' }).dblclick();
-  await expect(page.getByLabel('290 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 290)).toBeVisible();
 });
 
 test('own rewards change only on the first day of a month', async ({ page }) => {
@@ -169,7 +169,7 @@ test('a changed sample still takes the first own rewards on any day', async ({ p
   await go(page, 'Settings');
   await upload(page, 'Import game content', JSON.stringify(MINE));
   await expect(page.getByRole('status')).toContainText('Game content imported');
-  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 340)).toBeVisible();
 });
 
 test('the motion setting stays after a reload', async ({ page }) => {

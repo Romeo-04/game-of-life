@@ -3,6 +3,7 @@ import { openGame, PLAYED, questButton, stat } from './game';
 
 /** The player of the other tests, but 10 XP before total level 8, where Blue Edge starts. */
 const ALMOST_EDGE = PLAYED.map((e) => (e.type === 'quest_done' && e.id === 'wis' ? { ...e, quest: { ...e.quest, xp: 90 } } : e));
+const LOOKS = [{ name: 'First Draft', log: ALMOST_EDGE }, { name: 'Blue Edge', log: PLAYED }];
 const AWAKENING = 'Level up. WIS is now level 2. Total level 8. A new arc starts: Blue Edge.';
 const look = (page: Page) => page.evaluate(() => document.documentElement.dataset.arc);
 const emptyLayers = (page: Page) => page.locator('.turn:empty, .trail:empty').count();
@@ -67,13 +68,51 @@ test('art that never comes does not stop the awakening', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: AWAKENING })).toBeVisible();
 });
 
-test('a page turn covers the change of screen and leaves nothing behind', async ({ page }) => {
-  await openGame(page, ALMOST_EDGE);
-  await page.getByRole('link', { name: 'Shop' }).click();
-  await expect(page.locator('.turn canvas')).toHaveCount(1);
-  await expect(page.getByRole('link', { name: 'Shop' })).toHaveAttribute('aria-current', 'page');
-  await expect(page.locator('.turn:empty')).toHaveCount(1);
-});
+for (const { name, log } of LOOKS) {
+  test(`${name}: a page turn covers the change of screen and leaves nothing behind`, async ({ page }) => {
+    await openGame(page, log);
+    await page.getByRole('link', { name: 'Shop' }).click();
+    await expect(page.locator('.turn canvas')).toHaveCount(1);
+    await expect(page.getByRole('link', { name: 'Shop' })).toHaveAttribute('aria-current', 'page');
+    await expect(page.locator('.turn:empty')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
+  });
+
+  test(`${name}: the quest clear shows no copy of the menu inside the quest panel`, async ({ page }) => {
+    await openGame(page, log);
+    const shown = await page.evaluate(async () => {
+      const button = document.querySelector<HTMLElement>('[aria-label="Finish Train or walk 8,000 steps"]')!;
+      button.scrollIntoView({ block: 'center' });
+      button.click();
+      const panel = document.querySelector('.stage-panel')!;
+      while (!panel.querySelector('nav')) await new Promise(requestAnimationFrame);
+      const area = panel.getBoundingClientRect();
+      return [...panel.querySelectorAll('nav')].some((nav) => {
+        const menu = nav.getBoundingClientRect();
+        return menu.height > 0 && menu.bottom > area.top + 1 && menu.top < area.bottom - 1;
+      });
+    });
+    expect(shown).toBe(false);
+  });
+
+  test(`${name}: a trail follows the pointer and then disappears`, async ({ page }) => {
+    await openGame(page, log);
+    await page.mouse.move(120, 300);
+    await page.mouse.move(220, 360, { steps: 5 });
+    await expect(page.locator('.trail canvas')).toHaveCount(1);
+    await expect(page.locator('.trail:empty')).toHaveCount(1);
+  });
+
+  test(`${name}: with reduced motion there is no page turn and no trail`, async ({ page }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await openGame(page, log);
+    await page.mouse.move(120, 300);
+    await page.mouse.move(220, 360, { steps: 5 });
+    await page.getByRole('link', { name: 'Shop' }).click();
+    expect(await emptyLayers(page)).toBe(2);
+    await expect(page.getByRole('link', { name: 'Shop' })).toHaveAttribute('aria-current', 'page');
+  });
+}
 
 test('two fast page turns end on the last screen', async ({ page }) => {
   await openGame(page, ALMOST_EDGE);
@@ -97,30 +136,19 @@ test('a scene ends when the player leaves the screen', async ({ page }) => {
   expect(left).toBe(0);
 });
 
-test('the pencil follows the pointer and then disappears', async ({ page }) => {
-  await openGame(page, ALMOST_EDGE);
-  await page.mouse.move(120, 300);
-  await page.mouse.move(220, 360, { steps: 5 });
-  await expect(page.locator('.trail canvas')).toHaveCount(1);
-  await expect(page.locator('.trail:empty')).toHaveCount(1);
-});
-
-test('with reduced motion there is no page turn and no pencil', async ({ page }) => {
-  await page.emulateMedia({ reducedMotion: 'reduce' });
-  await openGame(page, ALMOST_EDGE);
-  await page.mouse.move(120, 300);
-  await page.mouse.move(220, 360, { steps: 5 });
-  await page.getByRole('link', { name: 'Shop' }).click();
-  expect(await emptyLayers(page)).toBe(2);
-  await expect(page.getByRole('link', { name: 'Shop' })).toHaveAttribute('aria-current', 'page');
-});
-
-test('First Draft can be replayed from another look', async ({ page }) => {
-  await openGame(page);
-  await page.goto('./#story');
-  await page.getByRole('button', { name: 'Replay First Draft' }).click();
-  const scene = page.getByRole('dialog', { name: 'Arc 1: First Draft' });
-  await expect(scene).toBeVisible();
-  await expect(scene).toHaveAttribute('data-arc', 'draft');
-  await expect(scene).toBeHidden({ timeout: 10_000 });
-});
+for (const [label, arc] of [['Arc 1: First Draft', 'draft'], ['Arc 2: Blue Edge', 'edge']] as const) {
+  const name = label.slice(7);
+  test(`${name} can be replayed from Blue Edge`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+    await openGame(page);
+    await page.goto('./#story');
+    await page.getByRole('button', { name: `Replay ${name}` }).click();
+    const scene = page.getByRole('dialog', { name: label });
+    await expect(scene).toBeVisible();
+    await expect(scene).toHaveAttribute('data-arc', arc);
+    await expect(scene.locator('canvas').first()).toBeAttached();
+    await expect(scene).toBeHidden({ timeout: 12_000 });
+    expect(errors).toEqual([]);
+  });
+}

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openGame, questButton, stat } from './game';
+import { coins, openGame, questButton, stat } from './game';
 
 const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
 const width = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -10,12 +10,12 @@ test('a new player starts an own game with only a name', async ({ page }) => {
   await page.getByRole('button', { name: 'Start my game' }).click();
   await expect(page.getByText('Mira Vale', { exact: true })).toBeVisible();
   await expect(page.getByLabel('Total level 4', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('0 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 0)).toBeVisible();
   await questButton(page, 'Read 20 pages').click();
-  await expect(page.getByLabel('15 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 15)).toBeVisible();
   await page.reload();
   await expect(page.getByText('Mira Vale', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('15 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 15)).toBeVisible();
 });
 
 test('a start needs a name that is not the one of the sample player', async ({ page }) => {
@@ -35,7 +35,7 @@ test('an own game started from the sample begins at zero', async ({ page }) => {
   await page.getByRole('button', { name: 'Start my game' }).click();
   await expect(page.getByRole('heading', { name: 'Ink your next move' })).toBeVisible();
   await expect(page.getByText('Mira Vale', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('0 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 0)).toBeVisible();
   await expect(stat(page, 'INT')).toHaveAccessibleName('INT, Mind, level 1, 0 XP');
 });
 
@@ -48,7 +48,7 @@ test('a new name in Settings keeps the progress, and undo brings the old name ba
   await expect(page.getByLabel('Your player name')).toHaveValue('Mira Vale');
   await page.getByLabel('Your player name').fill('Mira V');
   await page.getByRole('button', { name: 'Save name' }).click();
-  await expect(page.getByLabel('20 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 20)).toBeVisible();
   await go(page, 'Today');
   await expect(page.getByText('Mira V', { exact: true })).toBeVisible();
   await page.getByRole('button', { name: 'Undo: Your name is now Mira V.' }).click();
