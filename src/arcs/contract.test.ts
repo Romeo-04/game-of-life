@@ -53,7 +53,7 @@ describe.each(packs)('arc $id', (pack) => {
     expect(contrast(t['--on-edge']!, t['--edge']!)).toBeGreaterThanOrEqual(4.5);
   });
 
-  test.runIf(pack.turn)('the page turn shows the new screen once, also when it is skipped', async () => {
+  test('the page turn shows the new screen once, also when it is skipped', async () => {
     for (const reduced of [false, true]) {
       const stage = document.createElement('div');
       const skip = new AbortController();

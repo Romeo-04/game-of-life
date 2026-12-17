@@ -1,11 +1,11 @@
 import { art, type SceneData } from '../contract';
 import { pageCopy, picture, random, type Paper } from '../fx';
+import { clamp, phase } from '../kit';
 import { el } from '../run';
 
 export const INK = '#e5e1d8';
 export const DARK = '#141414';
-export const clamp = (value: number) => Math.max(0, Math.min(1, value));
-export const phase = (time: number, start: number, length: number) => clamp((time - start) / length);
+export { clamp, phase };
 export const stepped = (time: number) => Math.floor(time * 10) / 10;
 export const asset = (file: string) => art(`draft/${file}.webp`);
 export const image = (className: string, file: string) => picture(className, asset(file));
