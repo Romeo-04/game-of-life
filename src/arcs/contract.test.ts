@@ -1,12 +1,14 @@
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { gsap } from 'gsap';
 import { describe, expect, test } from 'vitest';
-import { STATS } from '../game/types';
-import { type ArcPack, loadArc, PACK_IDS, type Scene, type SceneData } from './contract';
+import { type ArcPack, loadArc, PACK_IDS, picturesOf, type Scene, type SceneData } from './contract';
 
 const TOKENS = ['--page', '--ink', '--muted', '--edge', '--edge-strong', '--on-edge', '--panel-clip', '--font-display', '--font-body'];
 const DATA: SceneData = { stat: 'INT', xp: 15, coins: 15, fromLevel: 3, toLevel: 4, totalLevel: 9, title: 'Read 20 pages' };
 const MAX_IMAGE = 300 * 1024;
+
+// jsdom has no canvas. The scenes must work without one.
+HTMLCanvasElement.prototype.getContext = () => null;
 
 const packs = await Promise.all(PACK_IDS.map(loadArc));
 
@@ -35,8 +37,8 @@ const moving = () => gsap.globalTimeline.getChildren(true, true, true).filter((a
 
 describe.each(packs)('arc $id', (pack) => {
   test('all images exist and are 300 KB or less', () => {
-    const images = [pack.art.hero, pack.art.splash, ...STATS.map((s) => pack.art.panels[s])];
-    for (const url of images) {
+    expect(picturesOf(pack).length).toBeGreaterThanOrEqual(6);
+    for (const url of picturesOf(pack)) {
       const file = `public/${url.slice(import.meta.env.BASE_URL.length)}`;
       expect(existsSync(file), file).toBe(true);
       expect(statSync(file).size, file).toBeLessThanOrEqual(MAX_IMAGE);
@@ -49,6 +51,20 @@ describe.each(packs)('arc $id', (pack) => {
     expect(contrast(t['--ink']!, t['--page']!)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t['--muted']!, t['--page']!)).toBeGreaterThanOrEqual(4.5);
     expect(contrast(t['--on-edge']!, t['--edge']!)).toBeGreaterThanOrEqual(4.5);
+  });
+
+  test.runIf(pack.turn)('the page turn shows the new screen once, also when it is skipped', async () => {
+    for (const reduced of [false, true]) {
+      const stage = document.createElement('div');
+      const skip = new AbortController();
+      let swaps = 0;
+      const end = pack.turn!(stage, () => { swaps += 1; }, { signal: skip.signal, reduced });
+      skip.abort();
+      await end;
+      expect(swaps).toBe(1);
+      expect(stage.childElementCount).toBe(0);
+      expect(moving()).toHaveLength(0);
+    }
   });
 
   describe.each(Object.entries(pack.scenes) as [string, Scene][])('%s', (_, scene) => {
@@ -76,7 +92,11 @@ describe.each(packs)('arc $id', (pack) => {
   });
 });
 
+test('First Draft and Blue Edge have a pack', () => {
+  expect(PACK_IDS).toEqual(['draft', 'edge']);
+});
+
 test('an arc without a pack uses Blue Edge', async () => {
-  const missing = (['draft', 'violet', 'red', 'colour'] as const).filter((id) => !PACK_IDS.includes(id));
+  const missing = (['violet', 'red', 'colour'] as const).filter((id) => !PACK_IDS.includes(id));
   for (const id of missing) expect((await loadArc(id)).id).toBe('edge');
 });

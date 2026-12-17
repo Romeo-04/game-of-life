@@ -124,6 +124,12 @@ image, the boss, is shared.
 | Level up | A stat gains a level | 3.5 s, skippable |
 | Awakening | The player enters a new arc | 8 s, skippable, can be replayed in Story |
 
+**Between the scenes (added 2026-12-17 from the approved prototype).** An arc can also have a page turn
+between two screens (0.7 s or less, never blocks a tap) and a trail that follows the finger or the
+mouse. With reduced motion there is no page turn and no trail. A scene ends when the player leaves the
+screen where it started. The old look stays until the art of the new arc is loaded, but for 4 seconds
+at most. After an undo, the awakening of the same arc does not play again until the page is reloaded.
+
 With reduced motion, each scene is one still image. No scene flashes the full screen more than twice
 in one second. All characters and art are original.
 

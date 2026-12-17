@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { type ArcPack, loadArc, type SceneData } from '../arcs/contract';
+import type { ArcPack, SceneData } from '../arcs/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
 import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
 import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, saveQuest, setContent, startGame, undo, undoAll } from '../game/actions';
@@ -14,8 +14,9 @@ import { Story } from '../screens/Story';
 import { Today } from '../screens/Today';
 import { Stage, type StageHandle } from '../stage/Stage';
 import { clock } from './clock';
-import { useArc } from './useArc';
+import { loadLook, useArc } from './useArc';
 import { type Action, type Outcome, useGame } from './useGame';
+import { useTrail, useTurn } from './useMotion';
 import { hashOf, SCREENS, useScreen } from './useScreen';
 import { useStill } from './useStill';
 
@@ -41,7 +42,6 @@ export function App() {
   const dismiss = useCallback((id: number) => setNotices((old) => old.filter((n) => n.id !== id)), []);
   const [scene, setScene] = useState(false);
   const stage = useRef<StageHandle>(null);
-  const screen = useScreen();
   const motion = useStill();
   const { still } = motion;
   const [lastExport, setLastExport] = useState(() => localStorage.getItem(EXPORT_KEY));
@@ -49,9 +49,18 @@ export function App() {
     ? 'Everything is saved now.'
     : 'Your last step is not saved yet. Keep this page open and free some space. The game tries again every minute.'), [tell]);
   const game = useGame(onSave);
-  const { pack, failed } = useArc(game.state.arc);
+  const { pack, failed } = useArc(game.status === 'ready' ? game.state.arc : null);
   const { state } = game;
+  const [turnLayer, turn] = useTurn(pack, still);
+  const trailLayer = useTrail(pack, still);
+  const screen = useScreen((swap) => turn(() => {
+    // A scene belongs to the screen where it started.
+    stage.current?.stop();
+    swap();
+  }));
 
+  /** The arcs whose awakening played since the page opened, for each player. */
+  const awake = useRef(new Set<string>());
   const lastTap = useRef(-SAME_TAP_MS);
   /** For buttons that stay in place and then mean something new: the next boss part, the next reward. */
   const once = (run: () => void) => {
@@ -73,8 +82,11 @@ export function App() {
       return;
     }
     setScene(true);
-    const next: ArcPack = after.arc === before.arc ? pack : await loadArc(after.arc).catch(() => pack);
-    const newArc = after.arc !== before.arc && next.id === after.arc;
+    const next: ArcPack = after.arc === before.arc ? pack : await loadLook(after.arc).catch(() => pack);
+    const arcKey = `${after.content?.playerName}/${after.arc}`;
+    // After an undo the player can enter the same arc again.
+    const newArc = after.arc !== before.arc && next.id === after.arc && !awake.current.has(arcKey);
+    if (newArc) awake.current.add(arcKey);
     const label = `Level up. ${data.stat} is now level ${data.toLevel}. Total level ${data.totalLevel}.`;
     await stage.current?.play({
       kind: newArc ? 'awaken' : 'levelUp', pack: next, data, reduced: still,
@@ -248,6 +260,8 @@ export function App() {
       <div className="notices" role="status">
         {notices.map((notice) => <NoticeLine key={notice.id} notice={notice} waiting={scene} onEnd={dismiss} onUndo={takeBack} />)}
       </div>
+      <div ref={trailLayer} className="trail" aria-hidden="true" />
+      <div ref={turnLayer} className="turn" aria-hidden="true" />
       <Stage ref={stage} />
     </>
   );
