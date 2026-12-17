@@ -1,0 +1,77 @@
+@import '@fontsource/barlow-condensed/latin-200.css';
+@import '@fontsource/barlow-condensed/latin-300.css';
+@import '@fontsource/barlow-condensed/latin-500.css';
+@import '@fontsource/barlow-condensed/latin-700.css';
+
+[data-arc='violet'] {
+  --page: #0d0813;
+  --ink: #ece4f7;
+  --muted: #a99bbd;
+  --edge: #b184ff;
+  --edge-strong: #8f4dff;
+  --on-edge: #0d0813;
+  --panel-clip: polygon(0.7% 3.1%, 8.8% 0.7%, 17.3% 0.1%, 23.1% 3.8%, 31.6% 0.3%, 41.5% 0.6%, 48.7% 2.9%, 55.7% 0.2%, 63.4% 1%, 70.8% 3.6%, 78.9% 0.1%, 86.9% 0.7%, 93.2% 1.9%, 96.7% 1.4%, 99.3% 10.3%, 99.3% 18.2%, 97.7% 25.5%, 99.6% 33.6%, 99.1% 38.8%, 98.3% 46.9%, 99% 55.1%, 99.4% 62.4%, 97.5% 70.4%, 99.6% 78.7%, 99.4% 87.3%, 97.1% 95.1%, 97.4% 95.4%, 90.3% 99.8%, 82% 98.8%, 74.2% 96.6%, 67.1% 99.7%, 59% 99.3%, 52.9% 98%, 43.6% 98.8%, 38.2% 99%, 29.6% 97.8%, 22.2% 99.1%, 12.8% 99.9%, 5.9% 98.1%, 3% 99%, 0.9% 89.4%, 0.5% 81.6%, 2.1% 76.7%, 0.6% 69.1%, 0.2% 60.3%, 2.7% 53.3%, 0% 43.6%, 0.3% 35.6%, 3.4% 29.7%, 0.5% 21.5%, 0.6% 13.6%, 2.6% 5.8%);
+  --panel-clip-2: polygon(0.7% 4.1%, 8.1% 0.8%, 15.7% 0.3%, 26.1% 2.3%, 32.7% 0.6%, 39.9% 0.6%, 46.8% 3.8%, 54.1% 0.3%, 61.6% 0.3%, 70.4% 4%, 78% 0.1%, 85.4% 1.2%, 92.5% 3.3%, 97.8% 2%, 99.7% 9.8%, 99.5% 17.3%, 96.6% 24.8%, 99.9% 31%, 99.1% 40%, 98.2% 49%, 99.4% 56%, 99.1% 62.4%, 97.8% 71.8%, 99.9% 79.2%, 99.9% 86.7%, 97.1% 95.1%, 97.5% 96.8%, 91.7% 99.8%, 83% 99.4%, 76.7% 95.7%, 67.7% 99.2%, 60.8% 99.7%, 53.8% 97.2%, 45.4% 99.5%, 37.4% 99%, 28.1% 97.7%, 21.9% 99.8%, 13.4% 98.8%, 7.1% 96.1%, 2.1% 100%, 0.8% 91.3%, 0.2% 83.3%, 1.9% 75.7%, 0.4% 67.9%, 0.6% 60.6%, 1.6% 53.5%, 0.1% 44.6%, 0.4% 36.1%, 2.5% 28.7%, 1% 22.9%, 0% 15%, 2.2% 6%);
+  --panel-clip-3: polygon(2.9% 1.8%, 9.9% 0.2%, 18.4% 0%, 25.7% 3.4%, 33.4% 1.2%, 39.2% 0.4%, 48.3% 2.5%, 54.6% 0.3%, 64.1% 1%, 71.6% 2.3%, 79.7% 0.6%, 85.3% 0.5%, 93.6% 2%, 97.4% 1.1%, 99.4% 10.5%, 99.4% 16.6%, 96.7% 26.1%, 99.5% 33.6%, 100% 38.9%, 98.2% 49%, 99.3% 56%, 99.7% 63%, 96.6% 69.5%, 99.9% 77%, 99.5% 87.1%, 97.4% 93.5%, 98.5% 97.7%, 89.5% 99.6%, 83.9% 99.6%, 74.4% 97.3%, 66.5% 99.6%, 60.2% 99.9%, 51.1% 96%, 44.8% 99.9%, 37% 99.5%, 28.3% 95.6%, 20.9% 99.7%, 15.3% 98.9%, 4.9% 97.8%, 2.5% 98.6%, 1% 92.2%, 0.1% 82.1%, 2.7% 75.5%, 0.8% 67.4%, 0.7% 60.7%, 1.6% 53.8%, 0.3% 44.3%, 0.4% 37.5%, 2.8% 28.7%, 0.6% 22.2%, 0.8% 13%, 3.4% 5%);
+  --font-display: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+  --font-mono: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
+}
+
+[data-look='violet'] .hero h1 { font-weight: 200; letter-spacing: 0.1em; rotate: 0deg; text-transform: uppercase; font-size: clamp(54px, 5.8vw, 92px); line-height: 1.04; text-shadow: 0 0 34px #8f4dff99; }
+[data-look='violet'] .hero h1 span:last-child { margin-left: 0; font-weight: 300; }
+[data-look='violet'] :is(h2, h3, .quest h3) { font-weight: 300; letter-spacing: 0.08em; rotate: 0deg; }
+[data-look='violet'] .hero-panel { clip-path: none; mask-image: linear-gradient(#000 82%, transparent); }
+[data-look='violet'] .quest-shell { box-shadow: none; background: #170d22; }
+[data-look='violet'] .quest-shell img { filter: saturate(0.7) brightness(0.85); opacity: 0.85; }
+
+.violet-fill { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.violet-scene { position: absolute; inset: 0; overflow: hidden; background: #09050e; color: #ece4f7; font-family: var(--font-display); }
+.violet-page { position: absolute; inset: 0; }
+.violet-strip { position: absolute; top: 0; bottom: 0; overflow: hidden; transform-origin: 50% 0; will-change: transform; }
+.violet-kicker { width: max-content; padding-bottom: 8px; border-bottom: 2px solid #8f4dff; font-size: 22px; font-weight: 500; letter-spacing: 0.34em; text-transform: uppercase; }
+.violet-copy { position: absolute; left: 7%; top: 24%; width: 42%; }
+.violet-number { position: relative; height: clamp(240px, 33vw, 480px); font-size: clamp(260px, 36vw, 520px); font-weight: 200; line-height: 0.92; letter-spacing: 0.02em; text-shadow: 0 0 60px #8f4dffcc; }
+.violet-old, .violet-new { position: absolute; left: -0.04em; top: 0; white-space: nowrap; }
+.violet-old { color: #a99bbd; }
+.violet-letter { display: inline-block; white-space: pre; will-change: transform, opacity; }
+.violet-score { display: flex; gap: clamp(20px, 3vw, 46px); }
+.violet-fact { font-size: 17px; letter-spacing: 0.12em; white-space: nowrap; color: #cbbbe0; }
+.violet-value { font-size: clamp(34px, 3.6vw, 52px); font-weight: 300; line-height: 1.15; letter-spacing: 0.04em; color: #fff; }
+.violet-shadow-near { position: absolute; left: 50%; top: 50%; height: 100%; transform-origin: 52% 24%; }
+.violet-stand { position: absolute; left: 50%; bottom: 14%; height: 70%; aspect-ratio: 895 / 1300; margin-left: calc(70vh * -0.344); perspective: 700px; perspective-origin: 50% 30%; transform-origin: 50% 42%; }
+.violet-shadow { height: 100%; max-width: none; }
+.violet-lead { position: absolute; right: 1%; bottom: -3%; height: 99%; max-width: none; transform-origin: 40% 60%; }
+.violet-wing { position: absolute; left: 70%; bottom: -22%; height: 132%; max-width: none; translate: -50% 0; transform-origin: 50% 88%; }
+.violet-line { position: absolute; inset: 8% 4% auto; text-align: center; font-size: clamp(27px, 3.6vw, 54px); font-weight: 300; letter-spacing: 0.16em; text-shadow: 0 0 24px #09050e, 0 0 24px #09050e; }
+.violet-pane { position: absolute; font-size: clamp(34px, 4.4vw, 66px); font-weight: 400; line-height: 1; letter-spacing: 0.24em; text-shadow: 0 0 16px #09050e, 0 0 30px #09050e, 0 0 6px #09050e; }
+.violet-pane-1 { left: 6%; top: 40%; }
+.violet-pane-2 { right: 4%; top: 40%; }
+.violet-pane-3 { left: 6%; bottom: 7%; }
+.violet-pane-4 { right: 4%; bottom: 13%; }
+.violet-title { margin: 22px 0 30px; font-size: clamp(110px, 14vw, 208px); font-weight: 200; line-height: 0.92; letter-spacing: 0.06em; text-transform: uppercase; text-shadow: 0 0 50px #09050e, 0 0 60px #8f4dff; }
+.violet-title > div { white-space: nowrap; }
+.violet-title > div + div { color: #c9a6ff; font-weight: 300; }
+
+/* Quest clear */
+.violet-gain { position: absolute; inset: 24% 0 auto; text-align: center; font: 200 108px/1 var(--font-display); color: #fff; text-shadow: 0 0 22px #8f4dff, 0 0 6px #09050e; }
+.violet-unit { font-size: 17px; font-weight: 500; letter-spacing: 0.2em; text-transform: uppercase; }
+.violet-blink { position: absolute; right: 16%; bottom: 14%; display: flex; gap: 9px; }
+.violet-lid { width: 19px; height: 8px; background: #e9dcff; clip-path: polygon(0 0, 100% 70%, 60% 100%, 12% 80%); filter: drop-shadow(0 0 5px #8f4dff); }
+.violet-lid + .violet-lid { transform: scaleX(-1); }
+
+@media (max-width: 699px) {
+  [data-look='violet'] .hero h1 { font-size: 50px; }
+  .violet-copy { left: 6%; right: 6%; top: auto; bottom: 122px; width: auto; }
+  .violet-number { height: 200px; font-size: 216px; }
+  .violet-score { justify-content: space-between; gap: 8px; }
+  .violet-fact { font-size: 14px; letter-spacing: 0.06em; }
+  .violet-value { font-size: 33px; }
+  .violet-stand { bottom: 30%; height: 46%; margin-left: calc(46vh * -0.344); }
+  .violet-line { inset: 15% 5% auto; line-height: 1.25; letter-spacing: 0.1em; }
+  .violet-pane { left: 6%; right: auto; bottom: auto; font-size: 38px; }
+  .violet-pane-1 { top: 18%; } .violet-pane-2 { top: 43%; } .violet-pane-3 { top: 68%; } .violet-pane-4 { top: 90%; }
+  .violet-lead { right: auto; left: 50%; bottom: 34%; height: auto; width: 118%; margin-left: -52%; }
+  .violet-wing { left: 50%; bottom: 26%; height: 74%; }
+  .violet-title { margin: 14px 0 18px; font-size: 100px; }
+}

@@ -92,11 +92,11 @@ describe.each(packs)('arc $id', (pack) => {
   });
 });
 
-test('First Draft and Blue Edge have a pack', () => {
-  expect(PACK_IDS).toEqual(['draft', 'edge']);
+test('First Draft, Blue Edge and Violet Hour have a pack', () => {
+  expect(PACK_IDS).toEqual(['draft', 'edge', 'violet']);
 });
 
 test('an arc without a pack uses Blue Edge', async () => {
-  const missing = (['violet', 'red', 'colour'] as const).filter((id) => !PACK_IDS.includes(id));
+  const missing = (['red', 'colour'] as const).filter((id) => !PACK_IDS.includes(id));
   for (const id of missing) expect((await loadArc(id)).id).toBe('edge');
 });

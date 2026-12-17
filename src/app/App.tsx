@@ -200,7 +200,7 @@ export function App() {
   const { content } = state;
   return (
     <>
-      <div data-page>
+      <div data-page data-look={pack.id}>
         <header className="topbar">
           <a className="brand" href="#today"><span aria-hidden="true" /><strong>Chapter</strong><small>Life RPG</small></a>
           {content && (

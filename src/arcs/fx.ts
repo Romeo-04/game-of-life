@@ -58,6 +58,8 @@ export function pageCopy(className = ''): HTMLElement {
   const page = document.querySelector('[data-page]');
   if (!page) return frame;
   const copy = page.cloneNode(true) as HTMLElement;
+  // The scene around it can have the look of another arc.
+  if (copy.dataset.look) frame.dataset.arc = copy.dataset.look;
   copy.removeAttribute('data-page');
   copy.style.cssText = `position:absolute;left:0;top:${-window.scrollY}px;width:${document.documentElement.clientWidth}px`;
   for (const node of copy.querySelectorAll('[id], [name]')) {

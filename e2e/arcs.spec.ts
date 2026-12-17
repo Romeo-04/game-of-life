@@ -1,9 +1,18 @@
 import { expect, type Page, test } from '@playwright/test';
+import type { GameEvent } from '../src/game/types';
 import { openGame, PLAYED, questButton, stat } from './game';
 
 /** The player of the other tests, but 10 XP before total level 8, where Blue Edge starts. */
 const ALMOST_EDGE = PLAYED.map((e) => (e.type === 'quest_done' && e.id === 'wis' ? { ...e, quest: { ...e.quest, xp: 90 } } : e));
-const LOOKS = [{ name: 'First Draft', log: ALMOST_EDGE }, { name: 'Blue Edge', log: PLAYED }];
+/** The same player later, at total level 13, where Violet Hour starts. */
+const later = (e: GameEvent): GameEvent => (e.type === 'quest_done' && e.id === 'int-1' ? { ...e, quest: { ...e.quest, xp: 1600 } } : e);
+const VIOLET = PLAYED.map(later);
+const ALMOST_VIOLET = ALMOST_EDGE.map(later);
+const LOOKS = [
+  { name: 'First Draft', arc: 'draft', log: ALMOST_EDGE },
+  { name: 'Blue Edge', arc: 'edge', log: PLAYED },
+  { name: 'Violet Hour', arc: 'violet', log: VIOLET },
+];
 const AWAKENING = 'Level up. WIS is now level 2. Total level 8. A new arc starts: Blue Edge.';
 const look = (page: Page) => page.evaluate(() => document.documentElement.dataset.arc);
 const emptyLayers = (page: Page) => page.locator('.turn:empty, .trail:empty').count();
@@ -34,6 +43,20 @@ test('the quest that opens an arc plays only the awakening, then the look change
   await expect(page.getByRole('dialog')).toBeHidden();
   expect(await look(page)).toBe('edge');
 });
+
+for (const { name, log } of [{ name: 'Blue Edge', log: ALMOST_EDGE }, { name: 'Violet Hour', log: ALMOST_VIOLET }]) {
+  test(`the awakening of ${name} starts from the page in its old look`, async ({ page }) => {
+    await openGame(page, log);
+    const lettering = (root: string) => page.evaluate((from) => ['.hero h1', 'h2', '.quest h3', '.finish'].map((part) => {
+      const { color, backgroundColor, fontFamily, fontWeight, letterSpacing } = getComputedStyle(document.querySelector(`${from} ${part}`)!);
+      return { part, color, backgroundColor, fontFamily, fontWeight, letterSpacing };
+    }), root);
+    const before = await lettering('[data-page]');
+    await questButton(page, 'Write 3 journal lines').click();
+    await expect(page.locator('.stage .fx-page').first()).toBeAttached();
+    expect(await lettering('.stage .fx-page')).toEqual(before);
+  });
+}
 
 test('undo brings the old look back, and the awakening does not play twice', async ({ page }) => {
   await openGame(page, ALMOST_EDGE);
@@ -68,9 +91,10 @@ test('art that never comes does not stop the awakening', async ({ page }) => {
   await expect(page.getByRole('dialog', { name: AWAKENING })).toBeVisible();
 });
 
-for (const { name, log } of LOOKS) {
+for (const { name, arc, log } of LOOKS) {
   test(`${name}: a page turn covers the change of screen and leaves nothing behind`, async ({ page }) => {
     await openGame(page, log);
+    expect(await look(page)).toBe(arc);
     await page.getByRole('link', { name: 'Shop' }).click();
     await expect(page.locator('.turn canvas')).toHaveCount(1);
     await expect(page.getByRole('link', { name: 'Shop' })).toHaveAttribute('aria-current', 'page');
@@ -85,14 +109,19 @@ for (const { name, log } of LOOKS) {
       button.scrollIntoView({ block: 'center' });
       button.click();
       const panel = document.querySelector('.stage-panel')!;
-      while (!panel.querySelector('nav')) await new Promise(requestAnimationFrame);
+      const frame = () => new Promise(requestAnimationFrame);
+      while (!panel.firstChild) await frame();
       const area = panel.getBoundingClientRect();
-      return [...panel.querySelectorAll('nav')].some((nav) => {
-        const menu = nav.getBoundingClientRect();
-        return menu.height > 0 && menu.bottom > area.top + 1 && menu.top < area.bottom - 1;
-      });
+      let menus = 0;
+      for (; panel.firstChild; await frame()) {
+        menus += [...panel.querySelectorAll('nav')].filter((nav) => {
+          const menu = nav.getBoundingClientRect();
+          return menu.height > 0 && menu.bottom > area.top + 1 && menu.top < area.bottom - 1;
+        }).length;
+      }
+      return menus;
     });
-    expect(shown).toBe(false);
+    expect(shown).toBe(0);
   });
 
   test(`${name}: a trail follows the pointer and then disappears`, async ({ page }) => {
@@ -136,12 +165,12 @@ test('a scene ends when the player leaves the screen', async ({ page }) => {
   expect(left).toBe(0);
 });
 
-for (const [label, arc] of [['Arc 1: First Draft', 'draft'], ['Arc 2: Blue Edge', 'edge']] as const) {
+for (const [label, arc] of [['Arc 1: First Draft', 'draft'], ['Arc 2: Blue Edge', 'edge'], ['Arc 3: Violet Hour', 'violet']] as const) {
   const name = label.slice(7);
-  test(`${name} can be replayed from Blue Edge`, async ({ page }) => {
+  test(`${name} can be replayed from Violet Hour`, async ({ page }) => {
     const errors: string[] = [];
     page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-    await openGame(page);
+    await openGame(page, VIOLET);
     await page.goto('./#story');
     await page.getByRole('button', { name: `Replay ${name}` }).click();
     const scene = page.getByRole('dialog', { name: label });

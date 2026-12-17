@@ -51,6 +51,7 @@ export interface ArcPack {
 const packs: Partial<Record<ArcId, () => Promise<{ default: ArcPack }>>> = {
   draft: () => import('./draft/index'),
   edge: () => import('./edge/index'),
+  violet: () => import('./violet/index'),
 };
 export const PACK_IDS = Object.keys(packs) as ArcId[];
 
