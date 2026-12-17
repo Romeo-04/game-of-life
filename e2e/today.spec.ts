@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 import type { Quest } from '../src/game/types';
-import { openGame, PLAYED, questButton, stat } from './game';
+import { coins, openGame, PLAYED, questButton, stat } from './game';
 
 test('one tap finishes a quest and shows the level-up, Escape closes it', async ({ page }) => {
   await openGame(page);
@@ -12,7 +12,7 @@ test('one tap finishes a quest and shows the level-up, Escape closes it', async 
   await expect(scene).toBeHidden();
   await expect(stat(page, 'INT')).toHaveAccessibleName('INT, Mind, level 4, 450 XP');
   await expect(page.getByLabel('Total level 9', { exact: true })).toBeVisible();
-  await expect(page.getByLabel('355 coins')).toBeVisible();
+  await expect(coins(page, 355)).toBeVisible();
 });
 
 test('the level-up ends by itself', async ({ page }) => {
@@ -63,7 +63,7 @@ test('a double tap breaks one boss part', async ({ page }) => {
   await openGame(page);
   await page.getByRole('button', { name: 'Break part 4 of 5: Polish' }).dblclick();
   await expect(page.getByRole('button', { name: 'Break part 5 of 5: Ship' })).toBeVisible();
-  await expect(page.getByLabel('340 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 340)).toBeVisible();
 });
 
 test('a double tap on a turning point leaves the next one open', async ({ page }) => {
@@ -72,7 +72,7 @@ test('a double tap on a turning point leaves the next one open', async ({ page }
   await openGame(page, PLAYED.map((e) => (e.type === 'content_set' ? { ...e, content: { ...e.content, quests: [...points, ...e.content.quests] } } : e)));
   await questButton(page, 'Plant a tree').dblclick();
   await expect(questButton(page, 'Plant a forest')).toBeEnabled();
-  await expect(page.getByLabel('345 coins', { exact: true })).toBeVisible();
+  await expect(coins(page, 345)).toBeVisible();
 });
 
 test('a boss part can be logged for yesterday', async ({ page }) => {
