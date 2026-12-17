@@ -29,7 +29,7 @@ void main() {
     vec3 sheet = BONE - grain;
     vec2 g = (uv - u_aim) * vec2(ratio, 1.0);
     float gr = length(g);
-    float size = u_sun * mix(0.43, 0.25, u_phone);
+    float size = u_sun * mix(0.43, 0.2, u_phone);
     float rough = (noise(px * 0.09) - 0.5) * 0.012 + (ray(g, 40.0, 3.0) - 0.5) * 0.012;
     float worn = smoothstep(0.7, 0.78, fbm(px * 0.035));
     float sun = step(gr + rough, size) * (1.0 - worn * 0.7);
@@ -72,7 +72,7 @@ function rip(phone: boolean) {
   const line = Array.from({ length: count + 1 }, (_, i) => {
     const along = (i / count) * 100;
     wander = wander * 0.8 + r(-0.9, 0.9);
-    const across = (phone ? 41 - (along / 100) * 3 : 60 - (along / 100) * 4) + wander + r(-0.3, 0.3);
+    const across = (phone ? 45 - (along / 100) * 3 : 60 - (along / 100) * 4) + wander + r(-0.3, 0.3);
     return [along, across, r(0.3, 0.9) + (r() < 0.15 ? r(0.6, 1.4) : 0)] as const;
   });
   const point = (along: number, across: number) => (phone ? `${along}% ${across}%` : `${across}% ${along}%`);
@@ -199,7 +199,7 @@ export const awaken: Scene = (stage, data, options) =>
       const sun = time - FALL - 0.2;
       print.draw(time, {
         u_rush: smooth(phase(time, 1.5, 0.35)), u_out: phase(time, FALL + 0.02, 0.4), u_dot: phone ? 9 : 13, u_phone: phone ? 1 : 0,
-        u_sun: sun > 0 ? 1 + Math.exp(-sun * 7) * Math.sin(sun * 22) * 0.35 - Math.exp(-sun * 12) : 0, u_aim: phone ? [0.55, 0.24] : [0.71, 0.43],
+        u_sun: sun > 0 ? 1 + Math.exp(-sun * 7) * Math.sin(sun * 22) * 0.35 - Math.exp(-sun * 12) : 0, u_aim: phone ? [0.5, 0.17] : [0.71, 0.43],
       });
       page.style.visibility = time < 1.2 ? 'visible' : 'hidden';
       page.style.opacity = String(1 - smooth(phase(time, 0.6, 0.5)));
