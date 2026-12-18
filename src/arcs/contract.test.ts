@@ -2,6 +2,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { gsap } from 'gsap';
 import { describe, expect, test } from 'vitest';
 import { type ArcPack, loadArc, PACK_IDS, picturesOf, type Scene, type SceneData } from './contract';
+import type { ArcId } from '../game/levels';
 
 const TOKENS = ['--page', '--ink', '--muted', '--edge', '--edge-strong', '--on-edge', '--panel-clip', '--font-display', '--font-body'];
 const DATA: SceneData = { stat: 'INT', xp: 15, coins: 15, fromLevel: 3, toLevel: 4, totalLevel: 9, title: 'Read 20 pages' };
@@ -92,11 +93,10 @@ describe.each(packs)('arc $id', (pack) => {
   });
 });
 
-test('First Draft, Blue Edge, Violet Hour and Red Page have a pack', () => {
-  expect(PACK_IDS).toEqual(['draft', 'edge', 'violet', 'red']);
+test('every arc has a pack, in the order of the story', () => {
+  expect(PACK_IDS).toEqual(['draft', 'edge', 'violet', 'red', 'colour']);
 });
 
 test('an arc without a pack uses Blue Edge', async () => {
-  const missing = (['colour'] as const).filter((id) => !PACK_IDS.includes(id));
-  for (const id of missing) expect((await loadArc(id)).id).toBe('edge');
+  expect((await loadArc('none' as ArcId)).id).toBe('edge');
 });

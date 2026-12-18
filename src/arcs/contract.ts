@@ -53,6 +53,7 @@ const packs: Partial<Record<ArcId, () => Promise<{ default: ArcPack }>>> = {
   edge: () => import('./edge/index'),
   violet: () => import('./violet/index'),
   red: () => import('./red/index'),
+  colour: () => import('./colour/index'),
 };
 export const PACK_IDS = Object.keys(packs) as ArcId[];
 
