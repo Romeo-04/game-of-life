@@ -189,3 +189,19 @@ test('no screen is wider than the display', async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   }
 });
+
+test('on a phone every button, link and field is at least 44 px wide and high', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'Touch sizes matter on the phone.');
+  await openGame(page);
+  for (const screen of ['today', 'quests', 'shop', 'story', 'settings']) {
+    await page.evaluate((name) => { window.location.hash = `#${name}`; }, screen);
+    await expect(page.getByRole('link', { name: new RegExp(`^${screen}$`, 'i') })).toHaveAttribute('aria-current', 'page');
+    const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-page] :is(a, button, input, select, textarea)')]
+      .filter((node) => node.checkVisibility() && !node.closest('.sr-only') && getComputedStyle(node).opacity !== '0')
+      // A field inside a label is tapped through its label.
+      .map((node) => ({ node, box: (node.closest('label') ?? node).getBoundingClientRect() }))
+      .filter(({ box }) => box.width > 0 && (box.width < 44 || box.height < 44))
+      .map(({ node, box }) => `${node.tagName.toLowerCase()} "${(node.getAttribute('aria-label') ?? node.textContent ?? '').trim().slice(0, 30)}" ${Math.round(box.width)}x${Math.round(box.height)}`));
+    expect(small, screen).toEqual([]);
+  }
+});
