@@ -99,7 +99,7 @@ main { max-width: 1600px; margin: auto; padding: 18px 42px 90px; }
 .quest-stat { position: absolute; top: 26px; right: 20px; padding: 2px 9px; background: var(--ink); color: var(--page); font-weight: 700; font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; rotate: 4deg; }
 .quest[data-done] .quest-stat { background: var(--edge); color: var(--on-edge); }
 .quest-copy { position: absolute; inset: auto 24px 24px 22px; }
-.quest h3, .side-quest h3, .boss h3 { font-size: 30px; line-height: 1; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.quest h3, .side-quest h3 { font-size: 30px; line-height: 1; text-wrap: balance; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .gain { margin: 7px 0 12px; font: 13px/1.5 var(--mono); }
 .gain b, .eyebrow { font-weight: 400; color: var(--edge); }
 .finish { width: 100%; min-height: 46px; padding: 8px 18px; display: flex; align-items: center; justify-content: space-between; background: var(--ink); color: var(--page); font-weight: 700; font-size: 17px; letter-spacing: 1px; text-transform: uppercase; clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); transition: background 0.15s; }
@@ -108,18 +108,22 @@ main { max-width: 1600px; margin: auto; padding: 18px 42px 90px; }
 .side { flex: 0 0 270px; display: flex; flex-direction: column; gap: 16px; }
 .side-quest { padding: 16px 20px; background: var(--raised); clip-path: polygon(0 0, 100% 5%, 97% 100%, 0 96%); }
 .eyebrow { margin-bottom: 8px; font: 13px var(--mono); }
-.side-quest h3, .boss h3 { font-size: 26px; }
+.side-quest h3 { font-size: 26px; }
 .side-row { display: flex; align-items: flex-end; justify-content: space-between; gap: 10px; }
 .side-row .gain { margin-bottom: 0; }
 .finish-small { min-height: 44px; padding: 8px 14px; border: 1px solid var(--muted); color: var(--edge); font-weight: 700; text-align: left; }
 .finish-small span + span { margin-left: 8px; }
 .finish-small:disabled { border-color: var(--edge); background: var(--glow); }
-.boss { padding: 0 20px; }
-.boss-parts { display: flex; gap: 5px; margin: 12px 0 7px; }
-.boss-parts i { flex: 1; height: 6px; background: var(--line); transform: skew(-25deg); transition: background 0.3s; }
-.boss-parts [data-done] { background: var(--ink); }
 .boss-meta { display: flex; justify-content: space-between; margin-bottom: 12px; font: 13px var(--mono); }
-.boss .finish-small { width: 100%; }
+.arena { position: relative; isolation: isolate; height: min(760px, 86vh); margin: 0 -8px 54px; overflow: hidden; background: #050609; clip-path: polygon(0 2%, 100% 0, 98.5% 100%, 1% 97%); }
+.arena-layer { position: absolute; z-index: -1; inset: 0; overflow: hidden; }
+.arena-copy { position: absolute; left: 46px; bottom: 58px; width: min(380px, 70%); color: #f0f0ec; }
+.arena .eyebrow, .arena .boss-meta { color: #70d6ff; }
+.arena h2 { margin: 4px 0 14px; font-size: clamp(46px, 5vw, 78px); line-height: 0.9; rotate: -3deg; transform-origin: left; text-shadow: 4px 4px 0 #050609; overflow-wrap: anywhere; }
+.arena-parts { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 14px; padding: 0; list-style: none; }
+.arena-parts li { padding: 3px 10px; border: 1px solid #6b7280; background: #050609cc; font: 13px var(--mono); }
+.arena-parts [data-done] { text-decoration: line-through; color: #9aa0ad; }
+.arena-parts [data-next] { border-color: #70d6ff; color: #70d6ff; }
 .milestones { display: grid; grid-template-columns: repeat(auto-fill, minmax(270px, 1fr)); gap: 16px; }
 input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); flex: none; }
 
@@ -243,6 +247,8 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); f
   .side > * { flex: 1 1 260px; }
 }
 @media (max-width: 640px) {
+  .arena { height: 700px; margin: 0 -16px 50px; clip-path: none; }
+  .arena-copy { left: 20px; bottom: 30px; width: calc(100% - 40px); }
   .topbar { height: 60px; padding: 0 16px; }
   .brand small { display: none; }
   .brand span { grid-row: auto; width: 30px; height: 26px; }

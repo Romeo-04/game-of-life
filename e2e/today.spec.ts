@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { SAMPLE } from '../src/data/sample';
 import type { Quest } from '../src/game/types';
 import { coins, openGame, PLAYED, questButton, stat } from './game';
 
@@ -53,10 +54,30 @@ test('the player can log a quest for yesterday', async ({ page }) => {
 test('weekly quests and boss parts can be finished', async ({ page }) => {
   await openGame(page);
   await page.getByRole('button', { name: 'Break part 4 of 5: Polish' }).click();
+  await expect(page.getByRole('dialog', { name: 'Part 4 of 5 is broken: Polish.' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText('4 / 5 parts')).toBeVisible();
   await questButton(page, 'Build a small working demo').click();
   await page.keyboard.press('Escape');
   await expect(stat(page, 'INT')).toHaveAccessibleName('INT, Mind, level 4, 585 XP');
+});
+
+test('the last part makes the boss fall, then the boss pays its XP', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
+  await openGame(page, [...PLAYED, { id: 'boss-3', localDate: '2027-03-09', occurredAt: '2027-03-09T01:00:00.000Z', type: 'boss_part_done', boss: SAMPLE.boss!, part: 3 }]);
+  await page.getByRole('button', { name: 'Break part 5 of 5: Ship' }).click();
+  const fall = page.getByRole('dialog', { name: 'Ship the Big Project is defeated.' });
+  await expect(fall).toBeVisible();
+  await expect(fall).toBeHidden({ timeout: 15_000 });
+  // 600 XP for the boss take INT from level 3 to level 6.
+  await expect(page.getByRole('dialog', { name: 'Level up. INT is now level 6. Total level 11.' })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(page.getByText('Boss / defeated')).toBeVisible();
+  await expect(stat(page, 'INT')).toHaveAccessibleName('INT, Mind, level 6, 1035 XP');
+  expect(errors).toEqual([]);
 });
 
 test('a double tap breaks one boss part', async ({ page }) => {
@@ -81,8 +102,12 @@ test('a boss part can be logged for yesterday', async ({ page }) => {
   await page.getByRole('radio', { name: 'Yesterday' }).check();
   await page.getByRole('button', { name: 'Break part 1 of 5: Plan' }).click();
   await page.waitForTimeout(700);
+  await page.keyboard.press('Escape');
   await page.getByRole('radio', { name: 'Today' }).check();
   await page.getByRole('button', { name: 'Break part 2 of 5: Build' }).click();
+  await page.waitForTimeout(700);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
   await expect(page.getByText('6 day streak')).toBeVisible();
 });
 

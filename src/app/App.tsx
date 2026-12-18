@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ArcPack, SceneData } from '../arcs/contract';
+import { type BossData, loadBoss } from '../boss/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
 import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
 import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, saveQuest, setContent, startGame, undo, undoAll } from '../game/actions';
@@ -99,6 +100,25 @@ export function App() {
     setScene(false);
   };
   const perform = (action: Action, title: string, area?: DOMRect) => void celebrate(game.act(action), title, area);
+  /** The lead breaks one part of the boss. The last part makes the boss fall. Then the reward shows as usual. */
+  const breakPart = async (part: number, date: string, area: DOMRect) => {
+    const boss = state.content?.boss;
+    const outcome = game.act((x, c) => finishBossPart(x, part, date, c));
+    if (!boss || !outcome.ok) return celebrate(outcome, boss?.parts[part] ?? '', area);
+    const data: BossData = { title: boss.title, parts: boss.parts, part, done: outcome.after.bossPartsDone, xp: boss.xp };
+    const last = data.done.length >= boss.parts.length;
+    const scenes = await loadBoss().catch(() => null);
+    if (scenes && pack) {
+      setScene(true);
+      await stage.current?.play({
+        kind: 'levelUp', pack, data: sceneData(boss.title, boss.stat, 0, state, state), reduced: still,
+        label: last ? `${boss.title} is defeated.` : `Part ${part + 1} of ${boss.parts.length} is broken: ${boss.parts[part]}.`,
+        other: (layer, options) => scenes.scenes[last ? 'fall' : 'strike'](layer, data, options),
+      });
+      setScene(false);
+    }
+    await celebrate(outcome, boss.parts[part]!, area);
+  };
   /** An action with no XP and no scene. */
   const quiet = (action: Action, text: string) => {
     const outcome = game.act(action);
@@ -238,7 +258,7 @@ export function App() {
                 if (quest.cadence === 'milestone') once(finish);
                 else finish();
               }}
-              onBreak={(part, date, area) => once(() => perform((x, c) => finishBossPart(x, part, date, c), content.boss!.parts[part]!, area))}
+              onBreak={(part, date, area) => once(() => void breakPart(part, date, area))}
             />
           )}
           {content && screen === 'Quests' && (
