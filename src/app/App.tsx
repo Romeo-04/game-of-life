@@ -6,6 +6,7 @@ import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay
 import { PLAN_SIZE } from '../game/derive';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
 import { FileButton } from '../screens/FileButton';
+import { Login } from '../screens/Login';
 import { NameForm } from '../screens/NameForm';
 import { Quests } from '../screens/Quests';
 import { Settings } from '../screens/Settings';
@@ -14,6 +15,7 @@ import { Story } from '../screens/Story';
 import { Today } from '../screens/Today';
 import { Stage, type StageHandle } from '../stage/Stage';
 import { clock } from './clock';
+import { type AccountState, type SyncState, useAccount, useSync } from './useAccount';
 import { loadLook, useArc } from './useArc';
 import { type Action, type Outcome, useGame } from './useGame';
 import { useTrail, useTurn } from './useMotion';
@@ -48,7 +50,9 @@ export function App() {
   const onSave = useCallback((ok: boolean) => tell(ok
     ? 'Everything is saved now.'
     : 'Your last step is not saved yet. Keep this page open and free some space. The game tries again every minute.'), [tell]);
-  const game = useGame(onSave);
+  const account = useAccount();
+  const game = useGame(onSave, account.storeName);
+  const sync = useSync(game.store, game.events, account);
   const { pack, failed } = useArc(game.status === 'ready' ? game.state.arc : null);
   const { state } = game;
   const [turnLayer, turn] = useTurn(pack, still);
@@ -186,6 +190,20 @@ export function App() {
     () => tell('Recap copied.'),
     () => tell('The browser did not allow a copy. Select the text and copy it.'),
   );
+  const moveGame = async () => {
+    try {
+      await game.addAll(sync.movable);
+      window.location.hash = hashOf('Today');
+      tell('Your game moved into your account.');
+    } catch {
+      tell('This device could not save the game. Nothing was changed.');
+    }
+  };
+  const signOut = async () => {
+    await account.signOut();
+    window.location.hash = hashOf('Today');
+    tell('Logged out. This device shows the game that is kept without an account.');
+  };
   const replay = (arc: ArcPack, number: number) => {
     const stat = STATS.reduce((a, b) => (state.levels[b] > state.levels[a] ? b : a));
     const data = sceneData(arc.name, stat, 0, state, state);
@@ -216,7 +234,12 @@ export function App() {
           )}
         </header>
         <main>
-          {!content && <Welcome pack={pack} onName={nameGame} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup} />}
+          {!content && (
+            <Welcome
+              pack={pack} account={account} sync={sync} onMove={() => void moveGame()}
+              onName={nameGame} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup}
+            />
+          )}
           {content && screen === 'Today' && (
             // A new day starts in the Today view.
             <Today
@@ -249,6 +272,10 @@ export function App() {
           )}
           {content && screen === 'Settings' && (
             <Settings
+              sync={{
+                enabled: account.enabled, email: account.player?.email ?? null, loggedIn: account.user !== null, status: sync.status,
+                canMove: sync.movable.length > 0, onSignIn: account.signIn, onSignOut: () => void signOut(), onSyncNow: sync.now, onMove: () => void moveGame(),
+              }}
               events={game.events} today={game.today} lastExport={lastExport} still={motion.chosen} onStill={motion.choose}
               onRest={(date) => quiet((x, c) => planRestDay(x, date, c), `Rest day planned for ${date}.`)}
               playerName={sampleGame ? null : content.playerName} onName={nameGame}
@@ -289,21 +316,43 @@ function Message({ title, text }: { title: string; text: string }) {
   return <main className="message"><h1>{title}</h1><p>{text}</p></main>;
 }
 
-interface WelcomeProps { pack: ArcPack; onName(name: string): Promise<string | null>; onSample(): void; onContent(text: string): void; onBackup(text: string): void }
+interface WelcomeProps {
+  pack: ArcPack;
+  account: AccountState;
+  sync: SyncState;
+  onMove(): void;
+  onName(name: string): Promise<string | null>;
+  onSample(): void;
+  onContent(text: string): void;
+  onBackup(text: string): void;
+}
 
-function Welcome({ pack, onName, onSample, onContent, onBackup }: WelcomeProps) {
+function Welcome({ pack, account, sync, onMove, onName, onSample, onContent, onBackup }: WelcomeProps) {
+  const { player } = account;
+  // Right after a login the game of the account is still on its way.
+  if (player && (sync.status === 'waiting' || (sync.status === 'login-needed' && account.user))) {
+    return <section className="welcome"><div className="welcome-copy"><p role="status">Getting your game from your account…</p></div></section>;
+  }
   return (
     <section className="welcome">
       <img src={pack.art.hero} alt="" />
       <div className="welcome-copy">
         <h1>Your life. <span>In ink.</span></h1>
         <p>Finish real tasks. Level up four stats. Spend the coins on real rewards.</p>
+        {player && <p>Logged in as {player.email}. Your account has no game yet.</p>}
+        {sync.movable.length > 0 && <div className="row"><button type="button" className="finish-small" onClick={onMove}>Move the game on this device into my account</button></div>}
         <NameForm action="Start my game" main onName={onName} />
         <div className="row">
-          <button type="button" className="finish-small" onClick={onSample}>Play with the sample</button>
+          {!player && <button type="button" className="finish-small" onClick={onSample}>Play with the sample</button>}
           <FileButton label="Import game content" onFile={onContent} />
           <FileButton label="Import a backup" onFile={onBackup} />
         </div>
+        {account.enabled && !player && (
+          <details className="welcome-login">
+            <summary>Playing on another device? Log in</summary>
+            <Login onSignIn={account.signIn} />
+          </details>
+        )}
       </div>
     </section>
   );

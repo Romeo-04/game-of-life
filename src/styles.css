@@ -223,6 +223,8 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); f
 .welcome h1 span { display: block; color: var(--edge); }
 .welcome p { font-size: 20px; text-wrap: pretty; }
 .welcome .row { align-items: center; }
+.welcome-login summary { width: max-content; padding: 10px 0; cursor: pointer; font-weight: 700; }
+.welcome-login[open] summary { margin-bottom: 8px; }
 
 @media (hover: hover) {
   .finish:enabled:hover, .finish-small:enabled:hover { background: var(--edge); color: var(--on-edge); }
