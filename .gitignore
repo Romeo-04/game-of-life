@@ -13,3 +13,7 @@ test-results/
 playwright-report/
 .superpowers/
 .playwright-mcp/
+
+# Design hook: the shared settings are committed, the cache and private settings are not
+.impeccable/hook.cache.json
+.impeccable/config.local.json

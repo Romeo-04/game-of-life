@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "gradient-text",
+        "value": "*",
+        "files": [
+          "src/arcs/colour/theme.css"
+        ],
+        "createdAt": "2026-12-17T15:16:25.024Z",
+        "reason": "Owner approved the Full Colour prototype look, including its paint-gradient and gold lettering, on 2026-12-17 (memory: animation-prototype-approved)"
+      },
+      {
+        "rule": "side-tab",
+        "value": "*",
+        "files": [
+          "src/styles.css"
+        ],
+        "createdAt": "2026-12-18T12:39:59.648Z",
+        "reason": "User confirmed on 2026-12-18: the side borders of .tag and .player are part of the approved older look"
+      }
+    ]
+  }
+}
