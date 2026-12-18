@@ -134,7 +134,8 @@ export const awaken: Scene = (stage, data, options) =>
       .fromTo(copy.firstElementChild!, { opacity: 0, x: -30 }, { opacity: 1, x: 0, duration: 0.3 }, WHITE + 0.25)
       .fromTo(words, { clipPath: 'inset(-20% 100% -25% -5%)', x: -50 }, { clipPath: 'inset(-20% -8% -25% -5%)', x: 0, duration: 0.6, stagger: 0.2, ease: 'power3.out' }, WHITE + 0.25)
       .fromTo(words, { backgroundPosition: '100% 0' }, { backgroundPosition: '0% 0', duration: 1.3, ease: 'power2.out' }, WHITE + 0.3)
-      .fromTo(result.children, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.35, stagger: 0.08 }, WHITE + 0.85);
+      // The stats come in with the title, so they stay on screen for most of the last second.
+      .fromTo(result.children, { opacity: 0, y: 26 }, { opacity: 1, y: 0, duration: 0.3, stagger: 0.06 }, WHITE + 0.3);
 
     const r = random(90);
     const deep = LAST + 1.6;
