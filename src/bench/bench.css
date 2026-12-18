@@ -1,0 +1,9 @@
+.bench { display: grid; gap: 12px; justify-items: center; min-height: 100dvh; padding: 12px 16px; background: #24262b; color: #f3f1ea; font: 14px/1.4 system-ui, sans-serif; }
+.bench-bar { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: center; justify-content: center; max-width: 1400px; }
+.bench-bar label { display: inline-flex; gap: 6px; align-items: center; }
+.bench-bar :is(select, button) { min-height: 32px; padding: 0 10px; font: inherit; }
+.bench-bar button { border: 1px solid #f3f1ea; border-radius: 4px; background: #f3f1ea; color: #24262b; font-weight: 700; cursor: pointer; }
+.bench-bar button:disabled { opacity: 0.5; cursor: wait; }
+.bench-report { flex-basis: 100%; min-height: 1.4em; text-align: center; font-variant-numeric: tabular-nums; }
+.bench-screen { overflow: hidden; outline: 1px solid #5b5e66; }
+.bench-screen iframe { display: block; border: 0; background: #fff; transform-origin: 0 0; }
