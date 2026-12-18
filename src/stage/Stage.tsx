@@ -10,6 +10,8 @@ export interface SceneRequest {
   label: string;
   /** The part of the page that a quest-clear scene covers. */
   area?: DOMRect;
+  /** Stops the scene at this point, 0 to 1. Only the bench uses it. */
+  freezeAt?: number;
 }
 export interface StageHandle {
   /** Plays one scene. A new scene ends the scene before it. */
@@ -32,7 +34,7 @@ export function Stage({ ref }: { ref: Ref<StageHandle> }) {
 
   useImperativeHandle(ref, () => ({
     stop: skip,
-    async play({ kind, pack, data, reduced, label, area }) {
+    async play({ kind, pack, data, reduced, label, area, freezeAt }) {
       const box = dialog.current!;
       running.current?.abort();
       box.close();
@@ -53,7 +55,7 @@ export function Stage({ ref }: { ref: Ref<StageHandle> }) {
         box.showModal();
       }
       try {
-        await pack.scenes[kind](stage, data, { signal: controller.signal, reduced });
+        await pack.scenes[kind](stage, data, { signal: controller.signal, reduced, freezeAt });
       } catch (error) {
         // A broken scene must never stop the game.
         console.error(error);
