@@ -15,6 +15,7 @@ import { Story } from '../screens/Story';
 import { Today } from '../screens/Today';
 import { Stage, type StageHandle } from '../stage/Stage';
 import { clock } from './clock';
+import { hasSeen, markSeen } from './seen';
 import { type AccountState, type SyncState, useAccount, useSync } from './useAccount';
 import { loadLook, useArc } from './useArc';
 import { type Action, type Outcome, useGame } from './useGame';
@@ -63,7 +64,7 @@ export function App() {
     swap();
   }));
 
-  /** The arcs whose awakening played since the page opened, for each player. */
+  /** The arcs whose awakening played since the page opened, also when the device cannot save them. */
   const awake = useRef(new Set<string>());
   const lastTap = useRef(-SAME_TAP_MS);
   /** For buttons that stay in place and then mean something new: the next boss part, the next reward. */
@@ -89,8 +90,12 @@ export function App() {
     const next: ArcPack = after.arc === before.arc ? pack : await loadLook(after.arc).catch(() => pack);
     const arcKey = `${after.content?.playerName}/${after.arc}`;
     // After an undo the player can enter the same arc again.
-    const newArc = after.arc !== before.arc && next.id === after.arc && !awake.current.has(arcKey);
-    if (newArc) awake.current.add(arcKey);
+    // The device remembers each awakening, so it plays once, also after a reload.
+    const newArc = after.arc !== before.arc && next.id === after.arc && !awake.current.has(arcKey) && !hasSeen(arcKey);
+    if (newArc) {
+      awake.current.add(arcKey);
+      markSeen(arcKey);
+    }
     const label = `Level up. ${data.stat} is now level ${data.toLevel}. Total level ${data.totalLevel}.`;
     await stage.current?.play({
       kind: newArc ? 'awaken' : 'levelUp', pack: next, data, reduced: still,

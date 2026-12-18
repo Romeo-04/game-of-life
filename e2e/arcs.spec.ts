@@ -79,6 +79,18 @@ test('undo brings the old look back, and the awakening does not play twice', asy
   await expect(page.getByRole('dialog', { name: 'Level up. WIS is now level 2. Total level 8.', exact: true })).toBeVisible();
 });
 
+test('the device remembers a seen awakening after a reload', async ({ page }) => {
+  await openGame(page, ALMOST_EDGE);
+  await questButton(page, 'Write 3 journal lines').click();
+  await expect(page.getByRole('dialog', { name: AWAKENING })).toBeVisible();
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: /^Undo/ }).click();
+  await expect.poll(() => look(page)).toBe('draft');
+  await page.reload();
+  await questButton(page, 'Write 3 journal lines').click();
+  await expect(page.getByRole('dialog', { name: 'Level up. WIS is now level 2. Total level 8.', exact: true })).toBeVisible();
+});
+
 test('the old look stays until the new art is loaded', async ({ page }) => {
   let send = () => {};
   const loaded = new Promise<void>((resolve) => { send = resolve; });
