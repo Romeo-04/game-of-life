@@ -15,6 +15,7 @@ import { Story } from '../screens/Story';
 import { Today } from '../screens/Today';
 import { Stage, type StageHandle } from '../stage/Stage';
 import { clock } from './clock';
+import { coinFlight, useRoll } from './coins';
 import { type AccountState, type SyncState, useAccount, useSync } from './useAccount';
 import { loadLook, useArc } from './useArc';
 import { type Action, type Outcome, useGame } from './useGame';
@@ -80,6 +81,7 @@ export function App() {
     const award = after.awards[event.id];
     tell(award ? `${title}: +${award.xp} XP and coins.` : `${title}: done.`, event.id);
     if (!award || !pack) return;
+    if (area && !still) coinFlight(area, award.xp);
     const data = sceneData(title, award.stat, award.xp, before, after);
     if (data.toLevel <= data.fromLevel) {
       if (area) await stage.current?.play({ kind: 'questClear', pack, data, reduced: still, label: '', area });
@@ -219,7 +221,7 @@ export function App() {
   return (
     <>
       <div data-page data-look={pack.id}>
-        <TopBar state={state} screen={screen} />
+        <TopBar state={state} screen={screen} still={still} />
         <main>
           {!content && (
             <Welcome
@@ -282,7 +284,7 @@ export function App() {
 }
 
 /** The brand, the screens and the wallet. The screens and the wallet show once the game has content. */
-export function TopBar({ state, screen }: { state: GameState; screen: Screen }) {
+export function TopBar({ state, screen, still = true }: { state: GameState; screen: Screen; still?: boolean }) {
   return (
     <header className="topbar">
       <a className="brand" href="#today"><span aria-hidden="true" /><strong>Chapter</strong><small>Life RPG</small></a>
@@ -291,13 +293,19 @@ export function TopBar({ state, screen }: { state: GameState; screen: Screen }) 
           {SCREENS.map((name) => <a key={name} href={hashOf(name)} aria-current={name === screen ? 'page' : undefined}>{name}</a>)}
         </nav>
       )}
-      {state.content && (
-        <div className="wallet">
-          <span className="streak">{state.streak.days} day streak{state.streak.bonusPct > 0 && <b> +{state.streak.bonusPct}%</b>}</span>
-          <span className="coins" role="img" aria-label={`${state.coins} coins`}><i />{state.coins}</span>
-        </div>
-      )}
+      {state.content && <Wallet state={state} still={still} />}
     </header>
+  );
+}
+
+/** Mounts with the game, so the coins roll only when they change, not when the page opens. */
+function Wallet({ state, still }: { state: GameState; still: boolean }) {
+  const coins = useRoll(state.coins, still);
+  return (
+    <div className="wallet">
+      <span className="streak">{state.streak.days} day streak{state.streak.bonusPct > 0 && <b> +{state.streak.bonusPct}%</b>}</span>
+      <span className="coins" role="img" aria-label={`${state.coins} coins`}><i />{coins}</span>
+    </div>
   );
 }
 
