@@ -16,6 +16,7 @@ import { Today } from '../screens/Today';
 import { Stage, type StageHandle } from '../stage/Stage';
 import { clock } from './clock';
 import { type AccountState, type SyncState, useAccount, useSync } from './useAccount';
+import { usePanels } from './panels';
 import { loadLook, useArc } from './useArc';
 import { type Action, type Outcome, useGame } from './useGame';
 import { useTrail, useTurn } from './useMotion';
@@ -62,6 +63,7 @@ export function App() {
     stage.current?.stop();
     swap();
   }));
+  usePanels(still, `${screen}/${pack?.id}/${state.content ? 'game' : 'start'}`);
 
   /** The arcs whose awakening played since the page opened, for each player. */
   const awake = useRef(new Set<string>());
