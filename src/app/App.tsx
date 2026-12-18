@@ -19,7 +19,7 @@ import { type AccountState, type SyncState, useAccount, useSync } from './useAcc
 import { loadLook, useArc } from './useArc';
 import { type Action, type Outcome, useGame } from './useGame';
 import { useTrail, useTurn } from './useMotion';
-import { hashOf, SCREENS, useScreen } from './useScreen';
+import { hashOf, type Screen, SCREENS, useScreen } from './useScreen';
 import { useStill } from './useStill';
 
 interface Notice { id: number; text: string; undoId?: string }
@@ -219,20 +219,7 @@ export function App() {
   return (
     <>
       <div data-page data-look={pack.id}>
-        <header className="topbar">
-          <a className="brand" href="#today"><span aria-hidden="true" /><strong>Chapter</strong><small>Life RPG</small></a>
-          {content && (
-            <nav aria-label="Screens">
-              {SCREENS.map((name) => <a key={name} href={hashOf(name)} aria-current={name === screen ? 'page' : undefined}>{name}</a>)}
-            </nav>
-          )}
-          {content && (
-            <div className="wallet">
-              <span className="streak">{state.streak.days} day streak{state.streak.bonusPct > 0 && <b> +{state.streak.bonusPct}%</b>}</span>
-              <span className="coins" role="img" aria-label={`${state.coins} coins`}><i />{state.coins}</span>
-            </div>
-          )}
-        </header>
+        <TopBar state={state} screen={screen} />
         <main>
           {!content && (
             <Welcome
@@ -291,6 +278,26 @@ export function App() {
       <div ref={turnLayer} className="turn" aria-hidden="true" />
       <Stage ref={stage} />
     </>
+  );
+}
+
+/** The brand, the screens and the wallet. The screens and the wallet show once the game has content. */
+export function TopBar({ state, screen }: { state: GameState; screen: Screen }) {
+  return (
+    <header className="topbar">
+      <a className="brand" href="#today"><span aria-hidden="true" /><strong>Chapter</strong><small>Life RPG</small></a>
+      {state.content && (
+        <nav aria-label="Screens">
+          {SCREENS.map((name) => <a key={name} href={hashOf(name)} aria-current={name === screen ? 'page' : undefined}>{name}</a>)}
+        </nav>
+      )}
+      {state.content && (
+        <div className="wallet">
+          <span className="streak">{state.streak.days} day streak{state.streak.bonusPct > 0 && <b> +{state.streak.bonusPct}%</b>}</span>
+          <span className="coins" role="img" aria-label={`${state.coins} coins`}><i />{state.coins}</span>
+        </div>
+      )}
+    </header>
   );
 }
 
