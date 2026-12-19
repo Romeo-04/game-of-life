@@ -7,6 +7,7 @@ Each finished project part removes one of the five listed pieces. Left and right
 ## Burden Bastion
 
 Image: [boss-1.webp](boss-1.webp)  
+Chosen by the owner on 2026-12-19.  
 Exact prompt: [boss-1.md](../prompts/boss-1.md)
 
 A low stone carrier bears five enormous slabs, turning the weight of an unfinished project into a visible burden. Completing each part removes a slab until the project can no longer loom over the player.
