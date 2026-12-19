@@ -25,9 +25,9 @@ export interface BossPack {
   arena(layer: HTMLElement, state: { done: number[]; total: number; still: boolean }, signal: AbortSignal): void;
 }
 
-const files = import.meta.glob<{ default: BossPack }>('./wearer/index.ts');
+const files = import.meta.glob<{ default: BossPack }>('./bastion/index.ts');
 
 export async function loadBoss(): Promise<BossPack | null> {
-  const load = files['./wearer/index.ts'];
+  const load = files['./bastion/index.ts'];
   return load ? (await load()).default : null;
 }

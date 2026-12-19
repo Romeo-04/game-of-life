@@ -1,0 +1,9 @@
+Use case: precise-object-edit
+Asset type: separate intact slab animation layer for an original stone boss.
+Input images: docs/art/boss/boss-1.webp is the approved creature design and shape reference. docs/art/character-sheet.webp is an ink-style reference only; do not depict its human characters, lettering, layout, or colors.
+Primary request: isolate and faithfully redraw ONE upright pale stone slab based on the large centre back slab of the approved creature. It is one intact irregular stone mass with a strong black contour, irregular bevelled edges, a broad pale face, dark narrow side facets, fine shallow surface fissures and hatching. Remove the mounting neck entirely. Do not depict the carrier, any stump, or any other slab.
+Composition/framing: portrait 1024 x 1536. Use the same three-quarter front perspective, slightly from above and facing lower left, as the approved design. The slab stands vertically, centered, occupying approximately x=190 through 834 and y=120 through 1416, filling most of the height with green breathing room on every side. Keep its full silhouette visible. This framing is the registration reference for the matching broken-state image.
+Style/medium: original black-and-white manhwa ink, strong tapered contours, deep black facet shadows, fine hatching, sparse screentone; match the approved stone design.
+Scene/backdrop: opaque flat pure chroma green #00FF00 (RGB 0,255,0), filling all empty space. Absolutely no floor, ground line, cast shadow, gradient, vignette, texture, scenery, or green spill.
+Color palette: subject exclusively black, white, and neutral greys. No green anywhere on the subject.
+Constraints: exactly one intact stone slab, no neck or support. No text, letters, numbers, labels, logos, symbols, watermark, gore, human figures, or additional creatures. Do not introduce any existing character or creature.

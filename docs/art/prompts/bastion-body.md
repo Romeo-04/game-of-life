@@ -1,0 +1,9 @@
+Use case: precise-object-edit
+Asset type: separate animation layer for an original stone boss.
+Input images: docs/art/boss/boss-1.webp is the approved creature design and edit target. docs/art/character-sheet.webp is an ink-style reference only; do not depict its human characters, lettering, layout, or colors.
+Primary request: create ONE image of the approved carrier body with all five large back slabs removed. Preserve its identity, low heavy armored stone body, angular pointed head, and four stout rock legs. Keep exactly five narrow black mounting necks as short EMPTY stumps, in the same attachment positions as the approved design: outer-left, inner-left, centre, inner-right, outer-right. Make all five distinct and countable. No slab, slab fragment, or broad stone mass remains on any stump.
+Composition/framing: landscape 1536 x 1024, three-quarter front view slightly from above, facing lower left, matching the approved design. Center the whole carrier with the complete body, all four legs and feet, and all five stumps visible. Leave a small clear margin; crop nothing.
+Style/medium: original black-and-white manhwa ink, strong tapered contours, deep black shadows within the creature, fine hatching, sparse screentone, pale angular stone plates, faithfully matching the approved design.
+Scene/backdrop: opaque flat pure chroma green #00FF00 (RGB 0,255,0), filling every pixel of empty space around the subject and every open gap. Absolutely no floor, ground line, cast shadow, gradient, vignette, texture, scenery, or green spill.
+Color palette: subject exclusively black, white, and neutral greys. No green anywhere on the subject.
+Constraints: only this one body layer. No text, letters, numbers, labels, logos, symbols, watermark, gore, human figures, or additional creatures. Do not introduce any existing character or creature.

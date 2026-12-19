@@ -5,20 +5,20 @@ import { lead } from './art';
 import { alpha, clamp, mix, out, pose, progress, smooth, type Point } from './math';
 import { createRig, type RigState } from './rig';
 
-/** When the threads tear the page, when the lead starts to dive and when the blade lands. In seconds. */
+/** When the page cracks, when the lead starts to dive and when the blade lands. In seconds. */
 export interface Beats { open: number; dive: number; hit: number }
 /** The picture stands still for three frames at the hit. */
 export const FREEZE = 0.07;
 
-/** The part that both boss scenes share: the page bursts, the boss looks, the lead dives, a cage breaks. */
+/** The part that both boss scenes share: the page cracks, the boss looks, the lead dives, a slab breaks. */
 export function attack(stage: HTMLElement, data: BossData, beats: Beats) {
-  const root = el('wearer-scene');
+  const root = el('bastion-scene');
   stage.append(root);
   const rig = createRig(root);
   const phone = root.clientWidth < 700;
   const r = random(713);
   const pieces = shards(57, phone ? 50 : 62, 40, 7, 1).map((piece) => {
-    const page = pageCopy('wearer-page');
+    const page = pageCopy('bastion-page');
     page.style.clipPath = piece.clip;
     page.style.transformOrigin = `${piece.x}% ${piece.y}%`;
     root.append(page);
@@ -27,17 +27,17 @@ export function attack(stage: HTMLElement, data: BossData, beats: Beats) {
     const far = Math.hypot(dx, dy) || 1;
     return { page, x: dx / far, y: dy / far, z: r(420, 1150), delay: piece.ring * 0.12 + r(0, 0.08), tilt: r(-70, 70), spin: r(-40, 40) };
   });
-  const diver = el('wearer-dive');
+  const diver = el('bastion-dive');
   const art = lead('', 'strike');
   diver.append(art.image);
-  const negative = el('wearer-negative');
+  const negative = el('bastion-negative');
   root.append(diver);
-  const front = paper(root, 'wearer-canvas', 1.25);
+  const front = paper(root, 'bastion-canvas', 1.25);
   root.append(negative);
   const before = data.done.filter((part) => part !== data.part);
-  const threads = Array.from({ length: 34 }, (_, i) => ({ angle: (i / 34) * Math.PI * 2 + r(-0.1, 0.1), far: r(0.5, 1.3), bend: r(-0.7, 0.7), width: r(1.5, 9), delay: r(0, 0.1) }));
-  const iron = Array.from({ length: 46 }, (_, i) => ({
-    angle: r(0, Math.PI * 2), speed: r(200, 900), depth: r(0.4, 3.4), size: r(10, 34), spin: r(-9, 9), bend: r(0.3, 1.2), thread: i % 4 === 0,
+  const cracks = Array.from({ length: 34 }, (_, i) => ({ angle: (i / 34) * Math.PI * 2 + r(-0.1, 0.1), far: r(0.5, 1.3), bend: r(-0.22, 0.22), width: r(1.5, 7), delay: r(0, 0.1) }));
+  const stones = Array.from({ length: 46 }, (_, i) => ({
+    angle: r(0, Math.PI * 2), speed: r(200, 900), depth: r(0.4, 3.4), size: r(10, 34), spin: r(-9, 9), pale: i % 3 !== 0,
   }));
   const width = root.clientWidth || window.innerWidth;
   const height = root.clientHeight || window.innerHeight;
@@ -48,7 +48,7 @@ export function attack(stage: HTMLElement, data: BossData, beats: Beats) {
   function debris(age: number, origin: Point): void {
     if (!front || age <= 0 || age > 1.5) return;
     const { ctx } = front;
-    for (const bit of iron) {
+    for (const bit of stones) {
       const near = 1 / Math.max(0.12, 1 - age * bit.depth * 0.55);
       if (near > 8) continue;
       const x = origin.x + Math.cos(bit.angle) * bit.speed * out(age / 1.4) * near;
@@ -58,14 +58,17 @@ export function attack(stage: HTMLElement, data: BossData, beats: Beats) {
       ctx.translate(x, y);
       ctx.rotate(bit.spin * age);
       ctx.globalAlpha = clamp((1.5 - age) * 2) * clamp(3.2 - near * 0.35);
+      // A chip of stone with an ink outline.
       ctx.beginPath();
-      ctx.arc(0, s, s, -Math.PI / 2 - bit.bend / 2, -Math.PI / 2 + bit.bend / 2);
-      ctx.lineCap = 'butt';
-      ctx.strokeStyle = bit.thread ? '#14a8ff' : '#aeb7bd';
-      ctx.lineWidth = bit.thread ? 3 : s * 0.24 + 2;
-      ctx.stroke();
-      ctx.strokeStyle = bit.thread ? '#e3f7ff' : '#15181d';
-      ctx.lineWidth = bit.thread ? 1 : s * 0.13;
+      ctx.moveTo(-s, -s * 0.35);
+      ctx.lineTo(s * 0.25, -s * 0.75);
+      ctx.lineTo(s, s * 0.15);
+      ctx.lineTo(-s * 0.15, s * 0.6);
+      ctx.closePath();
+      ctx.fillStyle = bit.pale ? '#d9dcda' : '#2c3136';
+      ctx.fill();
+      ctx.strokeStyle = '#0b0d10';
+      ctx.lineWidth = Math.max(1, s * 0.08);
       ctx.stroke();
       ctx.restore();
     }
@@ -104,7 +107,7 @@ export function attack(stage: HTMLElement, data: BossData, beats: Beats) {
       const go = p * p;
       piece.page.style.transform = `translate3d(${piece.x * go * width * 0.5}px,${piece.y * go * height * 0.6}px,${go * piece.z}px) rotateX(${piece.tilt * go}deg) rotateY(${-piece.tilt * go}deg) rotate(${piece.spin * go}deg)`;
     }
-    // From behind the camera down to the cage, then out past it.
+    // From behind the camera down to the slab, then out past it.
     const fly = progress(time, beats.dive, beats.hit - beats.dive);
     const leave = progress(time, beats.hit + FREEZE, 0.3);
     const on = { x: at.x + target.x * zoom, y: at.y + target.y * zoom };
@@ -121,11 +124,11 @@ export function attack(stage: HTMLElement, data: BossData, beats: Beats) {
     const cut = 1 - progress(time, beats.open + 0.15, 0.4);
     if (tear > 0 && cut > 0) {
       const [cx, cy] = [width * (phone ? 0.5 : 0.62), height * 0.4];
-      for (const thread of threads) {
-        const p = out((tear - thread.delay) / 0.9) * thread.far * Math.max(width, height);
-        const end = { x: cx + Math.cos(thread.angle) * p, y: cy + Math.sin(thread.angle) * p };
-        const mid = { x: cx + Math.cos(thread.angle + thread.bend) * p * 0.5, y: cy + Math.sin(thread.angle + thread.bend) * p * 0.5 };
-        for (const [line, colour] of [[thread.width * 2.4, '#14a8ff40'], [thread.width, '#14a8ff'], [thread.width * 0.35, '#eafaff']] as const) {
+      for (const crack of cracks) {
+        const p = out((tear - crack.delay) / 0.9) * crack.far * Math.max(width, height);
+        const end = { x: cx + Math.cos(crack.angle) * p, y: cy + Math.sin(crack.angle) * p };
+        const mid = { x: cx + Math.cos(crack.angle + crack.bend) * p * 0.5, y: cy + Math.sin(crack.angle + crack.bend) * p * 0.5 };
+        for (const [line, colour] of [[crack.width * 2.6, '#050609cc'], [crack.width, '#d9dcda'], [crack.width * 0.35, '#ffffff']] as const) {
           ctx.globalAlpha = cut;
           ctx.strokeStyle = colour;
           ctx.lineWidth = line;
@@ -136,7 +139,7 @@ export function attack(stage: HTMLElement, data: BossData, beats: Beats) {
         }
       }
     }
-    // Speed lines toward the cage.
+    // Speed lines toward the slab.
     if (fly > 0.05 && !landed) {
       const lines = random(Math.floor(time * 30));
       ctx.strokeStyle = '#dff5ff';
