@@ -44,6 +44,30 @@ test('a later arc opens without the art of First Draft', async ({ page }) => {
   expect(asked.filter((url) => url.includes('/arcs/draft/'))).toEqual([]);
 });
 
+/** The Full Colour awakening shows one panel of each earlier arc, so its pack keeps these too. */
+const BORROWED: Record<string, string[]> = {
+  colour: ['draft/panel-str.webp', 'edge/panel-int.webp', 'violet/panel-wis.webp', 'red/panel-cha.webp'],
+};
+
+for (const { name, arc, log } of LOOKS) {
+  test(`the first load in ${name} fetches only the art of its own pack`, async ({ page }) => {
+    await openGame(page, log);
+    // The start screen kept the art of First Draft. Empty the cache, so this load starts with none.
+    await page.evaluate(() => caches.delete('arc-art'));
+    const asked = new Set<string>();
+    page.on('request', (request) => {
+      const file = /\/arcs\/(.+)$/.exec(new URL(request.url()).pathname)?.[1];
+      if (file) asked.add(file);
+    });
+    await page.reload();
+    await expect(page.locator('.hero img')).toBeVisible();
+    expect(await look(page)).toBe(arc);
+    await page.waitForLoadState('networkidle');
+    const other = [...asked].filter((file) => !file.startsWith(`${arc}/`)).toSorted();
+    expect(other).toEqual((BORROWED[arc] ?? []).toSorted());
+  });
+}
+
 test('the quest that opens an arc plays only the awakening, then the look changes', async ({ page }) => {
   await openGame(page, ALMOST_EDGE);
   expect(await look(page)).toBe('draft');
