@@ -8,7 +8,8 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join } from 'node:path';
 
 const SECRETS = [
-  ['a Supabase secret key', /sb_secret_/],
+  // supabase-js itself holds the bare prefix to tell key types apart. A real key has a token after it.
+  ['a Supabase secret key', /sb_secret_[A-Za-z0-9_-]{16,}/],
   ['the service role', /service_role/],
   ['a private key', /-----BEGIN [A-Z ]*PRIVATE KEY-----/],
 ];
