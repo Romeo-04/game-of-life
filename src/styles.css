@@ -38,6 +38,8 @@ h1, h2, h3 { font-family: var(--font-display); text-transform: uppercase; letter
 .streak b { color: var(--edge); }
 .coins { display: flex; align-items: center; gap: 12px; font: 18px var(--mono); }
 .coins i { width: 17px; height: 17px; border: 1px solid var(--edge); rotate: 45deg; box-shadow: inset 0 0 0 4px var(--page), inset 0 0 0 9px var(--edge); }
+.flight { position: fixed; inset: 0; z-index: 12; pointer-events: none; }
+.flight i { position: absolute; top: -8px; left: -8px; width: 16px; height: 16px; border: 1px solid var(--edge); background: var(--page); box-shadow: inset 0 0 0 3px var(--page), inset 0 0 0 8px var(--edge), 0 0 14px var(--edge-strong); }
 main { max-width: 1600px; margin: auto; padding: 18px 42px 90px; }
 
 /* Hero */

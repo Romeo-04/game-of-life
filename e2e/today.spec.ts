@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { SAMPLE } from '../src/data/sample';
 import type { Quest } from '../src/game/types';
 import { coins, openGame, PLAYED, questButton, stat } from './game';
@@ -176,6 +176,28 @@ test('a new player can start with the sample', async ({ page }) => {
   await page.goto('./');
   await page.getByRole('button', { name: 'Play with the sample' }).click();
   await expect(page.getByLabel('Total level 4', { exact: true })).toBeVisible();
+});
+
+/** The wallet of the page, not of a copy in a scene. */
+const wallet = (page: Page) => page.locator('.topbar .coins:not(.fx-page *)');
+
+test('coins fly to the wallet, and the wallet counts up to the new total', async ({ page }) => {
+  await openGame(page);
+  await expect(wallet(page)).toHaveText('340');
+  await questButton(page, 'Train or walk 8,000 steps').click();
+  await expect(page.locator('.flight i').first()).toBeAttached();
+  await expect(coins(page, 360)).toBeVisible();
+  await expect(wallet(page)).not.toHaveText('360', { timeout: 100 });
+  await expect(wallet(page)).toHaveText('360');
+  await expect(page.locator('.flight')).toHaveCount(0);
+});
+
+test('with reduced motion no coins fly and the wallet shows the new total at once', async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openGame(page);
+  await questButton(page, 'Train or walk 8,000 steps').click();
+  await expect(wallet(page)).toHaveText('360', { timeout: 100 });
+  expect(await page.locator('.flight').count()).toBe(0);
 });
 
 test('with reduced motion the level-up is a still image', async ({ page }) => {
