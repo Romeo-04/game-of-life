@@ -69,3 +69,16 @@ Silhouette: airy, vertically stretched shell organism with five separated lobes.
 - Five large target pieces are visible in each generated image.
 - No app integration, damage-state assets, animation, game-rule changes, commits, pushes or installations were performed.
 - The run used 58,134 tokens on the owner's ChatGPT login. The account cost was not reported.
+
+## In the game (2026-12-19)
+
+The Burden Bastion replaces the Unfinished Wearer. The code is in `src/boss/bastion/`.
+
+- `public/boss/bastion-body.webp`: the carrier with five empty necks. Prompt: [bastion-body.md](../prompts/bastion-body.md).
+- `public/boss/bastion-slab.webp`: one whole slab, used on all five necks at three sizes. Prompt: [bastion-slab.md](../prompts/bastion-slab.md).
+- A broken slab is the whole slab cut into three pieces in code, so the pieces line up with it.
+- One Codex run made both images on a green background, on the owner's ChatGPT login, in a worktree
+  without `private/`. It used 76,002 tokens. The workspace allows only a read-only sandbox, so the
+  images were copied from the tool's output folder. The green was removed and the images converted to WebP.
+- The hall and the three pictures of the lead are the same as before.
+

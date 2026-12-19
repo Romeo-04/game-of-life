@@ -9,12 +9,12 @@ const HIT = 1.5;
 export const strike: BossScene = (stage, data, options) =>
   run(stage, options, 0.86, (tl) => {
     const scene = attack(stage, data, { open: 0.26, dive: 0.98, hit: HIT });
-    const words = el('wearer-words');
-    const broken = el('wearer-broken', 'Broken.');
-    const part = el('wearer-part', data.parts[data.part]);
-    const cut = el('wearer-cut');
+    const words = el('bastion-words');
+    const broken = el('bastion-broken', 'Broken.');
+    const part = el('bastion-part', data.parts[data.part]);
+    const cut = el('bastion-cut');
     part.append(cut);
-    const count = el('wearer-count', `${data.done.length} / ${data.parts.length}`);
+    const count = el('bastion-count', `${data.done.length} / ${data.parts.length}`);
     words.append(broken, part, count);
     scene.root.append(words);
     const clock = { time: 0 };

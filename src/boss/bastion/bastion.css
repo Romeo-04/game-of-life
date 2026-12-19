@@ -1,0 +1,50 @@
+.bastion-world { position: absolute; inset: 0; overflow: hidden; background: #050609; transform-origin: 0 0; }
+.bastion-hall { position: absolute; inset: -3%; width: 106%; height: 106%; object-fit: cover; object-position: 50% 60%; }
+.bastion-beam { position: absolute; inset: -20%; background: conic-gradient(from 196deg at 88% 4%, transparent 0deg, #cfeaff2e 8deg, transparent 13deg, #cfeaff38 19deg, transparent 27deg, #cfeaff1c 33deg, transparent 40deg); }
+.bastion-frame { position: absolute; left: 0; top: 0; width: 1300px; height: 1100px; transform-origin: 0 0; }
+.bastion-carrier { position: absolute; inset: 0; }
+.bastion-body { position: absolute; left: 0; top: 0; width: 1200px; height: 682px; max-width: none; filter: drop-shadow(0 24px 30px #000c); }
+.bastion-slab { position: absolute; left: 0; top: 0; }
+.bastion-slab-glow { position: absolute; inset: -35% -60%; background: radial-gradient(closest-side, #14a8ff70, #14a8ff1f 50%, transparent); }
+.bastion-slab-art { position: absolute; inset: 0; width: 100%; height: 100%; max-width: none; object-fit: fill; transform-origin: 50% 60%; }
+.bastion-mirror { scale: -1 1; }
+.bastion-small-lead { position: absolute; left: 0; top: 0; width: 134px; height: 204px; transform-origin: 50% 100%; }
+.bastion-back-art { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.bastion-canvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.bastion-world-arena::after { content: ''; position: absolute; inset: 0; background: linear-gradient(90deg, #050609f2 4%, #050609b8 26%, transparent 46%), linear-gradient(0deg, #050609 0, transparent 22%); }
+
+/* Scenes */
+.bastion-scene { position: absolute; inset: 0; overflow: hidden; background: #050609; color: #f0f0ec; perspective: 1000px; }
+.bastion-page { position: absolute; inset: 0; will-change: transform; }
+.bastion-dive { position: absolute; left: 0; top: 0; width: 900px; height: 604px; transform-origin: 50% 50%; }
+.bastion-dive img { width: 100%; height: 100%; object-fit: contain; }
+.bastion-negative { position: absolute; inset: 0; background: #fff; mix-blend-mode: difference; opacity: 0; }
+.bastion-dim { position: absolute; inset: 0; background: #020305; opacity: 0; }
+.bastion-flash { position: absolute; inset: 0; background: #f3f4f0; opacity: 0; }
+.bastion-words { position: absolute; left: 7%; bottom: 17%; width: 46%; }
+.bastion-words::before { content: ''; position: absolute; z-index: -1; inset: -30% -40% -60% -40%; background: radial-gradient(closest-side, #050609f0, #050609a8 60%, transparent); }
+.bastion-broken { font: clamp(84px, 13vw, 190px)/0.84 var(--font-display, Impact, sans-serif); text-transform: uppercase; rotate: -5deg; transform-origin: left; text-shadow: 7px 7px 0 #050609; }
+.bastion-part { position: relative; width: max-content; max-width: 100%; margin-top: 34px; font: clamp(24px, 3vw, 42px)/1.1 var(--font-display, Impact, sans-serif); color: #70d6ff; }
+.bastion-cut { position: absolute; left: -4%; right: -4%; top: 50%; height: 4px; background: #f3fbff; box-shadow: 0 0 14px #14a8ff; rotate: -2deg; transform-origin: left; }
+.bastion-count { margin-top: 14px; font: 20px var(--mono, Consolas, monospace); }
+.bastion-whisper { position: absolute; inset: 44% 6% auto; text-align: center; font: italic clamp(24px, 3vw, 44px)/1.2 Georgia, serif; letter-spacing: 0.02em; }
+.bastion-final { position: absolute; left: 47%; top: 5%; width: 50%; height: 97%; }
+.bastion-final-lead { position: absolute; left: 50%; top: 0; height: 112%; translate: -50% 0; }
+.bastion-end { position: absolute; left: 6%; top: 13%; width: 46%; }
+.bastion-end-title { margin-top: 18px; font: clamp(64px, 8.4vw, 128px)/0.86 var(--font-display, Impact, sans-serif); text-transform: uppercase; rotate: -3deg; transform-origin: left; text-shadow: 6px 6px 0 #050609; }
+.bastion-light { font: italic clamp(22px, 2.4vw, 34px)/1.2 Georgia, serif; color: #c9efff; }
+.bastion-list { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 34px; font: clamp(18px, 1.7vw, 25px)/1.2 var(--font-display, Impact, sans-serif); color: #b9c3cc; }
+.bastion-list > div { position: relative; }
+.bastion-xp { margin-top: 26px; font: clamp(44px, 5vw, 76px)/1 var(--font-display, Impact, sans-serif); color: #70d6ff; }
+
+@media (max-width: 699px) {
+  .bastion-world-arena::after { background: linear-gradient(0deg, #050609 30%, #050609d9 44%, transparent 60%); }
+  .bastion-dive { width: 520px; height: 349px; }
+  .bastion-words { left: 6%; bottom: 17%; width: 88%; }
+  .bastion-part { margin-top: 18px; }
+  .bastion-final { left: 0; top: 5%; width: 100%; height: 62%; }
+  .bastion-end { left: 6%; top: auto; bottom: 14%; width: 88%; }
+  .bastion-end::before { content: ''; position: absolute; z-index: -1; inset: -90px -10% -220px; background: linear-gradient(0deg, #050609 70%, transparent); }
+  .bastion-list { gap: 6px 16px; margin-top: 16px; }
+  .bastion-xp { margin-top: 12px; }
+}

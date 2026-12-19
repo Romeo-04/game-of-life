@@ -3,10 +3,10 @@ import { arena } from './arena';
 import { warm } from './art';
 import { fall } from './fall';
 import { strike } from './strike';
-import './wearer.css';
+import './bastion.css';
 
 const pack: BossPack = {
-  name: 'The Unfinished Wearer',
+  name: 'The Burden Bastion',
   scenes: { strike, fall },
   arena(layer, state, signal) {
     warm();
