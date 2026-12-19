@@ -163,20 +163,14 @@ export function shader(host: HTMLElement, body: string, images: string[] = [], c
   canvas.height = Math.round((host.clientHeight || window.innerHeight) * scale);
   const program = gl.createProgram();
   const names = images.map((_, i) => `uniform sampler2D u_img${i};\nuniform vec2 u_size${i};\n`).join('');
-  for (const [type, source] of [[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, PRELUDE + names + body]] as const) {
+  const parts = ([[gl.VERTEX_SHADER, VERTEX], [gl.FRAGMENT_SHADER, PRELUDE + names + body]] as const).map(([type, source]) => {
     const part = gl.createShader(type)!;
     gl.shaderSource(part, source);
     gl.compileShader(part);
-    if (!gl.getShaderParameter(part, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(part));
     gl.attachShader(program, part);
-  }
+    return part;
+  });
   gl.linkProgram(program);
-  gl.useProgram(program);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(gl.getAttribLocation(program, 'p'));
-  gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
-  gl.viewport(0, 0, canvas.width, canvas.height);
   const places = new Map<string, WebGLUniformLocation | null>();
   const set = (name: string, value: Uniforms[string]) => {
     if (!places.has(name)) places.set(name, gl.getUniformLocation(program, name));
@@ -185,11 +179,15 @@ export function shader(host: HTMLElement, body: string, images: string[] = [], c
     else if (value.length === 2) gl.uniform2f(place, ...value);
     else gl.uniform3f(place, ...value);
   };
-  let last: [number, Uniforms] = [0, {}];
+  /** Until the program is linked, a draw only keeps its time. A question about the program before that blocks the page. */
+  let ready = false;
+  let last: [number, Uniforms] | null = null;
   let gone = false;
+  const sizes: [number, number][] = images.map(() => [1, 1]);
   const draw = (time: number, uniforms: Uniforms = {}) => {
     if (gone) return;
     last = [time, uniforms];
+    if (!ready) return;
     set('u_res', [canvas.width, canvas.height]);
     set('u_time', time);
     for (const [name, value] of Object.entries(uniforms)) set(name, value);
@@ -197,23 +195,54 @@ export function shader(host: HTMLElement, body: string, images: string[] = [], c
     gl.clear(gl.COLOR_BUFFER_BIT);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
-  preload(...images).forEach((img, i) => {
+  const start = () => {
+    if (gone) return;
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
+      for (const part of parts) if (!gl.getShaderParameter(part, gl.COMPILE_STATUS)) console.error(gl.getShaderInfoLog(part));
+    }
+    gl.useProgram(program);
+    gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(gl.getAttribLocation(program, 'p'));
+    gl.vertexAttribPointer(gl.getAttribLocation(program, 'p'), 2, gl.FLOAT, false, 0, 0);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    sizes.forEach((size, i) => {
+      gl.uniform1i(gl.getUniformLocation(program, `u_img${i}`), i);
+      set(`u_size${i}`, size);
+    });
+    ready = true;
+    if (last) draw(...last);
+  };
+  // With this extension the browser compiles away from the page, and the scene keeps moving meanwhile.
+  const parallel = gl.getExtension('KHR_parallel_shader_compile') as { COMPLETION_STATUS_KHR: number } | null;
+  if (parallel) {
+    const wait = () => {
+      if (gone) return;
+      if (gl.getProgramParameter(program, parallel.COMPLETION_STATUS_KHR)) start();
+      else requestAnimationFrame(wait);
+    };
+    wait();
+  } else {
+    start();
+  }
+  images.forEach((url, i) => {
     const texture = gl.createTexture();
     gl.activeTexture(gl.TEXTURE0 + i);
     gl.bindTexture(gl.TEXTURE_2D, texture);
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
-    gl.uniform1i(gl.getUniformLocation(program, `u_img${i}`), i);
-    set(`u_size${i}`, [1, 1]);
-    void img.decode().then(() => {
-      if (gone) return;
+    // The browser decodes the file into a bitmap away from the page, so the upload does not hold it.
+    void fetch(url).then((answer) => answer.blob()).then((file) => createImageBitmap(file, { premultiplyAlpha: 'premultiply' })).then((bitmap) => {
+      if (gone) return bitmap.close();
       gl.activeTexture(gl.TEXTURE0 + i);
       gl.bindTexture(gl.TEXTURE_2D, texture);
-      gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
-      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, img);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, bitmap);
+      sizes[i] = [bitmap.width, bitmap.height];
+      bitmap.close();
       for (const wrap of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, wrap, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
-      set(`u_size${i}`, [img.naturalWidth, img.naturalHeight]);
-      draw(...last);
+      if (!ready) return;
+      set(`u_size${i}`, sizes[i]);
+      if (last) draw(...last);
     }).catch(() => {});
   });
   return {
