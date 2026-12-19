@@ -200,6 +200,37 @@ for (const { name, arc, log } of LOOKS) {
   });
 }
 
+/** Pixels that differ clearly between two pictures of one size. A change of a few colour levels is not ink. */
+const inkChanged = (page: Page, a: Buffer, b: Buffer) => page.evaluate(async ([first, second]) => {
+  const pixels = async (png: string) => {
+    const image = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+    const canvas = new OffscreenCanvas(image.width, image.height);
+    const context = canvas.getContext('2d')!;
+    context.drawImage(image, 0, 0);
+    return context.getImageData(0, 0, image.width, image.height).data;
+  };
+  const [x, y] = await Promise.all([pixels(first), pixels(second)]);
+  let changed = 0;
+  for (let i = 0; i < x.length; i += 4) {
+    const gap = [0, 1, 2].map((channel) => Math.abs((x[i + channel] ?? 0) - (y[i + channel] ?? 0)));
+    if (Math.max(...gap) > 32) changed++;
+  }
+  return changed;
+}, [a.toString('base64'), b.toString('base64')] as const);
+
+test('Full Colour keeps the tails of p and g in a quest title', async ({ page }) => {
+  // Still frames, so that the two pictures differ only in what the title box cuts off.
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await openGame(page, COLOUR);
+  const title = page.locator('.quest h3', { hasText: 'Read 20 pages' });
+  await title.scrollIntoViewIfNeeded();
+  const box = (await title.boundingBox())!;
+  const clip = { x: box.x - 10, y: box.y - 16, width: box.width + 20, height: box.height + 32 };
+  const cut = await page.screenshot({ clip });
+  await title.evaluate((node) => { node.style.overflow = 'visible'; });
+  expect(await inkChanged(page, cut, await page.screenshot({ clip }))).toBe(0);
+});
+
 test('two fast page turns end on the last screen', async ({ page }) => {
   await openGame(page, ALMOST_EDGE);
   await page.evaluate(() => { window.location.hash = '#shop'; setTimeout(() => { window.location.hash = '#story'; }, 80); });
