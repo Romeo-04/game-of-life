@@ -9,6 +9,9 @@ export function el(className: string, text = '', tag = 'div'): HTMLElement {
   return node;
 }
 
+/** On a device too slow for its frames, a scene ends this long after its own length. */
+export const LATE_MS = 1000;
+
 /**
  * Plays a timeline on the stage and keeps the promises of the arc contract: it ends on skip, is one
  * still image with reduced motion, can freeze for a screenshot and always leaves the stage empty.
@@ -36,6 +39,10 @@ export function run(stage: HTMLElement, options: SceneOptions, still: number, bu
     else if (reduced) {
       tl.progress(still);
       timer = setTimeout(end, tl.duration() * 1000);
-    } else tl.eventCallback('onComplete', end).play();
+    } else {
+      tl.eventCallback('onComplete', end).play();
+      // GSAP slows a timeline down when frames come late, so a slow device could keep the player waiting.
+      timer = setTimeout(end, tl.duration() * 1000 + LATE_MS);
+    }
   });
 }
