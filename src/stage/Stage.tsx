@@ -1,5 +1,5 @@
 import { type Ref, useImperativeHandle, useRef } from 'react';
-import type { ArcPack, SceneData } from '../arcs/contract';
+import type { ArcPack, SceneData, SceneOptions } from '../arcs/contract';
 
 export interface SceneRequest {
   kind: keyof ArcPack['scenes'];
@@ -12,6 +12,8 @@ export interface SceneRequest {
   area?: DOMRect;
   /** Stops the scene at this point, 0 to 1. Only the bench uses it. */
   freezeAt?: number;
+  /** A scene from outside the arc, such as the boss. It plays in place of `kind` and keeps its rules. */
+  other?: (stage: HTMLElement, options: SceneOptions) => Promise<void>;
 }
 export interface StageHandle {
   /** Plays one scene. A new scene ends the scene before it. */
@@ -34,7 +36,7 @@ export function Stage({ ref }: { ref: Ref<StageHandle> }) {
 
   useImperativeHandle(ref, () => ({
     stop: skip,
-    async play({ kind, pack, data, reduced, label, area, freezeAt }) {
+    async play({ kind, pack, data, reduced, label, area, freezeAt, other }) {
       const box = dialog.current!;
       running.current?.abort();
       box.close();
@@ -55,7 +57,8 @@ export function Stage({ ref }: { ref: Ref<StageHandle> }) {
         box.showModal();
       }
       try {
-        await pack.scenes[kind](stage, data, { signal: controller.signal, reduced, freezeAt });
+        const options = { signal: controller.signal, reduced, freezeAt };
+        await (other ? other(stage, options) : pack.scenes[kind](stage, data, options));
       } catch (error) {
         // A broken scene must never stop the game.
         console.error(error);

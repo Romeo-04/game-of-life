@@ -25,7 +25,8 @@ export default defineConfig({
         ],
       },
       workbox: {
-        globPatterns: ['**/*.{html,js,css,woff2}'],
+        // The boss is on Today in every arc, so its art is kept with the app.
+        globPatterns: ['**/*.{html,js,css,woff2}', 'boss/*.webp'],
         // Arc art is large, so the app keeps only the active arc. See src/app/offline.ts.
         runtimeCaching: [{
           urlPattern: ({ url }) => url.pathname.includes('/arcs/'),

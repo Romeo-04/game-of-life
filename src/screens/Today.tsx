@@ -1,9 +1,10 @@
 import { type CSSProperties, type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
 import type { ArcPack } from '../arcs/contract';
+import { BossArena } from '../boss/BossArena';
 import { addDays } from '../game/dates';
 import { derive, withBonus } from '../game/derive';
 import { ARC_FROM_LEVEL, levelProgress } from '../game/levels';
-import { type Boss, type Content, type GameEvent, type GameState, type Quest, STATS } from '../game/types';
+import { type Content, type GameEvent, type GameState, type Quest, STATS } from '../game/types';
 import { STAT_NAMES } from './names';
 import { Switch } from './Switch';
 
@@ -57,14 +58,19 @@ export function Today(props: Props) {
             {daily.map((quest, i) => <QuestPanel key={quest.id} index={i + 1} pack={pack} {...finishProps(quest)} />)}
             {daily.length === 0 && <p className="empty">No quests for today. Use “Change quests” to add or choose some.</p>}
           </div>
-          {(weekly.length > 0 || content.boss) && (
+          {weekly.length > 0 && (
             <aside className="side" aria-label="Longer quests">
               {weekly.map((quest) => <SideQuest key={quest.id} label="Side story / weekly" {...finishProps(quest)} />)}
-              {content.boss && <BossCard boss={content.boss} done={state.bossPartsDone} xp={withBonus(content.boss.xp, day.streak.bonusPct)} onBreak={(part, area) => props.onBreak(part, date, area)} />}
             </aside>
           )}
         </div>
       </section>
+      {content.boss && (
+        <BossArena
+          boss={content.boss} done={state.bossPartsDone} xp={withBonus(content.boss.xp, day.streak.bonusPct)} still={still}
+          onBreak={(part, area) => props.onBreak(part, date, area)}
+        />
+      )}
       {milestones.length > 0 && (
         <section aria-labelledby="milestone-title">
           <div className="section-title"><h2 id="milestone-title">Turning points</h2><span className="rule" /></div>
@@ -162,25 +168,6 @@ function SideQuest({ label, ...props }: FinishProps & { label: string }) {
         <p className="gain">{quest.stat} <b>+{xp} XP</b><br />+{xp} coins</p>
         <FinishButton {...props} className="finish-small" />
       </div>
-    </article>
-  );
-}
-
-interface BossProps { boss: Boss; done: number[]; xp: number; onBreak(part: number, area: DOMRect): void }
-
-function BossCard({ boss, done, xp, onBreak }: BossProps) {
-  const next = boss.parts.findIndex((_, i) => !done.includes(i));
-  return (
-    <article className="boss" data-panel>
-      <p className="eyebrow">Boss / {next < 0 ? 'defeated' : 'in progress'}</p>
-      <h3>{boss.title}</h3>
-      <div className="boss-parts" aria-hidden="true">{boss.parts.map((part, i) => <i key={part} data-done={done.includes(i) || undefined} />)}</div>
-      <p className="boss-meta"><span>{done.length} / {boss.parts.length} parts</span><span>{boss.stat} +{xp} XP</span></p>
-      {next >= 0 && (
-        <button type="button" className="finish-small" onClick={(e) => onBreak(next, areaOf(e))}>
-          Break part {next + 1} of {boss.parts.length}: {boss.parts[next]}
-        </button>
-      )}
     </article>
   );
 }
