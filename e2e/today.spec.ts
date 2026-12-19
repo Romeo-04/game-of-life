@@ -33,10 +33,13 @@ test('a double tap counts once, and undo takes it back', async ({ page }) => {
   await expect(questButton(page, 'Read 20 pages')).toBeEnabled();
 });
 
-test('a second quest can be finished while the first scene plays', async ({ page }) => {
+test('a second quest can be finished while the coins of the first still fly', async ({ page }) => {
   await openGame(page);
   await questButton(page, 'Train or walk 8,000 steps').click();
-  await questButton(page, 'Write 3 journal lines').click({ timeout: 600 });
+  // While the coins fly, the next panel is already open. A tap then waits for nothing but the pointer.
+  await expect(page.locator('.flight')).toHaveCount(1);
+  await expect(questButton(page, 'Write 3 journal lines')).toBeEnabled({ timeout: 100 });
+  await questButton(page, 'Write 3 journal lines').click();
   await expect(stat(page, 'STR')).toHaveAccessibleName('STR, Body, level 2, 200 XP');
   await expect(stat(page, 'WIS')).toHaveAccessibleName('WIS, Spirit, level 2, 130 XP');
 });
