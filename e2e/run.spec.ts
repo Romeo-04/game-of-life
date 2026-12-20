@@ -98,8 +98,9 @@ test('a player goes from total level 4 to 30 and sees each awakening once, to it
       await page.waitForTimeout(3000);
       await page.screenshot({ path: info.outputPath(`${n + 1}-${stop.arc}.png`) });
     }
-    // The player watches to the end. The awakening lasts 8 s.
-    await expect(scene).toBeHidden({ timeout: 12_000 });
+    // The player watches to the end. The awakening lasts 8 s, or 11 s in a browser slowed down 16 times.
+    // `src/arcs/run.test.ts` checks the exact time. This limit only finds a scene that never ends.
+    await expect(scene).toBeHidden({ timeout: 20_000 });
     expect(await look(page)).toBe(stop.arc);
     await expect(page.getByRole('heading', { name: TAGLINES[stop.arc] })).toBeVisible();
     await expect(page.getByLabel(`Total level ${arc.from}`, { exact: true })).toBeVisible();

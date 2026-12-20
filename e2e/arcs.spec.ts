@@ -265,7 +265,7 @@ for (const [label, arc] of [['Arc 1: First Draft', 'draft'], ['Arc 2: Blue Edge'
     await expect(scene).toBeVisible();
     await expect(scene).toHaveAttribute('data-arc', arc);
     await expect(scene.locator('canvas').first()).toBeAttached();
-    await expect(scene).toBeHidden({ timeout: 12_000 });
+    await expect(scene).toBeHidden({ timeout: 20_000 });
     expect(errors).toEqual([]);
   });
 }
