@@ -33,6 +33,7 @@ export function BossArena({ boss, done, xp, still, onBreak }: Props) {
             <span>Break part {next + 1} of {boss.parts.length}: {boss.parts[next]}</span><span aria-hidden="true">↗</span>
           </button>
         )}
+        {next < 0 && <a className="finish" href="#quests"><span>Choose the next boss</span><span aria-hidden="true">↗</span></a>}
       </div>
     </section>
   );
