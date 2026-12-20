@@ -348,16 +348,22 @@ interface NoticeLineProps { notice: Notice; waiting: boolean; onEnd(id: number):
 
 function NoticeLine({ notice, waiting, onEnd, onUndo }: NoticeLineProps) {
   const { id, text, undoId } = notice;
+  /** The line can show up under the finger, and then the second tap of a double tap must not undo the first. */
+  const [ready, setReady] = useState(false);
   // The time to undo starts when the player can see the button.
   useEffect(() => {
     if (waiting) return;
-    const timer = setTimeout(() => onEnd(id), NOTICE_MS);
-    return () => clearTimeout(timer);
+    const open = setTimeout(() => setReady(true), SAME_TAP_MS);
+    const end = setTimeout(() => onEnd(id), NOTICE_MS);
+    return () => {
+      clearTimeout(open);
+      clearTimeout(end);
+    };
   }, [id, waiting, onEnd]);
   return (
     <div className="notice">
       <span>{text}</span>
-      {undoId && <button type="button" aria-label={`Undo: ${text}`} onClick={() => onUndo(undoId)}>Undo</button>}
+      {undoId && <button type="button" aria-label={`Undo: ${text}`} disabled={!ready} onClick={() => onUndo(undoId)}>Undo</button>}
     </div>
   );
 }
