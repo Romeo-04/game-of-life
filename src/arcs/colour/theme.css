@@ -17,6 +17,8 @@
 /* The app was made for a dark page. Here it is bright. */
 [data-arc='colour'] { color-scheme: light; --line: #d9c9a0; --raised: #fffaf0; --glow: #f2d48a66; }
 [data-look='colour'] :is(h1, h2, h3) { font-style: italic; font-weight: 700; text-transform: none; letter-spacing: -0.015em; }
+/* A quest title is cut at three lines. Room for the tails of p and g, and for the lean of the first letter. */
+[data-look='colour'] :is(.quest h3, .side-quest h3) { line-height: 1.3; padding-left: 0.06em; margin-left: -0.06em; }
 [data-look='colour'] .hero h1 { rotate: 0deg; font-size: clamp(70px, 7.4vw, 118px); line-height: 0.96; letter-spacing: -0.035em; text-shadow: none; }
 [data-look='colour'] .hero h1 span { padding: 0 0.14em 0.1em 0; }
 [data-look='colour'] .hero h1 span:last-child { margin-left: 0.5em; margin-top: -0.1em; color: transparent; background: linear-gradient(96deg, #1a4fae 6%, #7b2f9e 34%, #c32458 62%, #b8620a 92%); background-clip: text; }
