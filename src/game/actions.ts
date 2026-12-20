@@ -133,7 +133,7 @@ export function saveBoss(s: GameState, draft: BossDraft, c: Clock): Result {
   if (!title) return refuse('Write a name for the boss.');
   if (title.length > BOSS_TITLE_MAX) return refuse(`Use at most ${BOSS_TITLE_MAX} characters for the name.`);
   const parts = draft.parts.map(clean).filter(Boolean);
-  if (old && done.some((i) => parts[i] !== old.parts[i])) return refuse('A broken part cannot change.');
+  if (old && done.some((i) => parts[i] !== clean(old.parts[i]!))) return refuse('A broken part cannot change.');
   if (parts.length < MIN_PARTS) return refuse(`Write at least ${MIN_PARTS} parts.`);
   if (parts.length > maxParts(old)) return refuse(`Use at most ${maxParts(old)} parts.`);
   if (old && parts.length <= done.length) return refuse('Leave at least one part to break.');

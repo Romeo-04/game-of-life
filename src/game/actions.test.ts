@@ -175,6 +175,8 @@ test('a broken part stays in its place, and an edit cannot defeat the boss', () 
   expect(edit(['Plan', 'Make', 'Launch'])).toBe('A broken part cannot change.');
   expect(edit(['', 'Build', 'Launch'])).toBe('A broken part cannot change.');
   expect(edit(['Plan', 'Build'])).toBe('Leave at least one part to break.');
+  const loose = { ...boss, parts: ['Plan  it ', 'Build', 'Ship'] };
+  expect(reason(saveBoss({ ...bossGame(0), content: { ...SAMPLE, boss: loose } }, loose, C))).toBe('accepted');
 });
 
 test.each([
