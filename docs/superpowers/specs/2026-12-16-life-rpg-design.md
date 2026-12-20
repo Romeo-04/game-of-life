@@ -62,6 +62,9 @@ tap -> event -> saved on the device -> derive() -> screen + scene
   rewards, badges and boss of the sample. A new name later is one event and keeps the progress.
 - **The player can change quests in the game** (added 2026-12-17). A change is one event, so XP that was
   earned before stays the same. A later import of game content replaces all quests.
+- **The player can set the boss in the game** (added 2026-12-20). A new boss comes when the last one is
+  defeated, or when there is none. The boss in progress can change, but a broken part stays as it is and
+  at least one part stays open. Each change is one event.
 
 ## Game rules
 
@@ -79,7 +82,9 @@ tap -> event -> saved on the device -> derive() -> screen + scene
 - **Quest sizes** (added 2026-12-17): the player picks the XP of a quest from 10, 15, 20 or 25 for a daily
   quest, 150 for a weekly quest, and 100, 200 or 300 for a milestone. An imported quest keeps its own
   size until its repeat changes.
-- **Boss:** its XP arrives when the last part is done, with that day's bonus.
+- **Boss:** its XP arrives when the last part is done, with that day's bonus. The player picks 500, 600, 800
+  or 1,000 XP and writes 2 to 5 parts, one for each slab of the art (added 2026-12-20). An imported boss
+  keeps its own size and number of parts.
 - **Badge:** 50 XP once, to the stat named in the badge, without bonus. The player claims it.
 - **Shop:** a purchase needs enough coins. Prices and rewards change only on the first day of a
   month. The first import is always allowed.
@@ -90,7 +95,7 @@ tap -> event -> saved on the device -> derive() -> screen + scene
 | Screen | Purpose |
 |---|---|
 | Today | Hero panel, four stats, three chosen daily panels, weekly quest, boss. One tap finishes a panel. Undo stays for 10 seconds. |
-| Quests | Every quest in one place: add, edit, remove, and choose up to three daily quests for Today. Undo stays for 10 seconds. Added 2026-12-17. |
+| Quests | The boss and every quest in one place: add, edit, remove, and choose up to three daily quests for Today. Undo stays for 10 seconds. Added 2026-12-17, the boss 2026-12-20. |
 | Shop | Rewards as collectible panels. Says how many coins are missing. |
 | Story | Arc gallery (locked arcs are black panels), badges, weekly recap that can be copied as text. |
 | Settings | Login, player name, import content, export a backup, replay scenes, reduce motion. |
