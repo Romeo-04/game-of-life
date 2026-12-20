@@ -217,3 +217,32 @@ describe('quest changes', () => {
     expect(derive(list, day(3)).done).toEqual([]);
   });
 });
+
+describe('boss changes', () => {
+  const set = (date: string, boss: Boss): GameEvent => ({ ...base(date), type: 'boss_set', boss });
+  const won = [content(day(1)), ...[0, 1, 2].map((p) => bossPart(day(1), p))];
+  const NEXT: Boss = { id: 'next', title: 'Run a race', stat: 'STR', xp: 500, parts: ['5 km', '10 km'] };
+
+  test('the next boss starts with no broken part and pays its own XP', () => {
+    const list = [...won, set(day(2), NEXT)];
+    expect(derive(list, day(2))).toMatchObject({ coins: 600, bossPartsDone: [], content: { boss: NEXT } });
+    const hits = [0, 1].map((part): GameEvent => ({ ...base(day(3)), type: 'boss_part_done', boss: NEXT, part }));
+    expect(derive([...list, ...hits], day(3))).toMatchObject({ coins: 1100, xp: { INT: 600, STR: 500 }, bossPartsDone: [0, 1] });
+  });
+
+  test('an edit keeps the broken parts, and undo gives the old boss back', () => {
+    const edit = set(day(2), { ...BOSS, title: 'Ship it now' });
+    const list = [content(day(1)), bossPart(day(1), 0), edit];
+    expect(derive(list, day(2))).toMatchObject({ bossPartsDone: [0], content: { boss: { title: 'Ship it now' } } });
+    expect(derive([...list, undo(day(2), edit.id)], day(2)).content?.boss).toEqual(BOSS);
+  });
+
+  test('an edit on one device can meet the last open hit on another device', () => {
+    const list = [content(day(1)), ...[0, 1].map((p) => bossPart(day(1), p)), set(day(2), { ...BOSS, parts: ['a', 'b'] })];
+    expect(derive(list, day(2))).toMatchObject({ coins: 600, bossPartsDone: [0, 1] });
+  });
+
+  test('a boss without a game does nothing', () => {
+    expect(derive([set(day(1), NEXT)], day(1)).content).toBeNull();
+  });
+});

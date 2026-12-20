@@ -125,6 +125,11 @@ export function derive(events: GameEvent[], today: string): GameState {
       case 'quest_removed':
         edit(({ quests }) => ({ quests: quests.filter((q) => q.id !== e.questId) }));
         break;
+      case 'boss_set':
+        edit(() => ({ boss: e.boss }));
+        // A part that was broken on another device can be the last open one.
+        if (content) payBoss(e, e.boss);
+        break;
       case 'player_named':
         edit(() => ({ playerName: e.name }));
         break;

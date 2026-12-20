@@ -16,6 +16,7 @@ const events: GameEvent[] = [
   { ...at('9'), type: 'quest_set', quest: SAMPLE.quests[1]! },
   { ...at('10'), type: 'quest_removed', questId: 'read' },
   { ...at('11'), type: 'player_named', name: 'MIRA VALE' },
+  { ...at('12'), type: 'boss_set', boss: SAMPLE.boss! },
 ];
 
 test('a backup gives back the same events', () => {
@@ -28,6 +29,7 @@ test.each([
   ['another kind of file', '{"hello":1}'],
   ['an unknown event', broken({ type: 'cheat' })],
   ['a quest change with no quest', broken({ type: 'quest_set', quest: undefined })],
+  ['a boss change with no parts', broken({ type: 'boss_set', boss: { ...SAMPLE.boss, parts: [] } })],
   ['a new name with no text', broken({ type: 'player_named', name: '' })],
   ['a wrong date', broken({ localDate: 'yesterday' })],
   ['XP that is text', broken({ quest: { ...SAMPLE.quests[0], xp: '15' } })],

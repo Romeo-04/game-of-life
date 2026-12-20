@@ -157,11 +157,17 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); f
 .quest-form form { display: grid; gap: 20px; }
 .quest-form h2 { font-size: 44px; line-height: 1; }
 .field { display: grid; gap: 8px; }
+.field legend { margin-bottom: 8px; }
 .field input { min-height: 52px; padding: 0 14px; border: 1px solid var(--muted); background: var(--raised); font-size: 20px; }
 .field input::placeholder { color: var(--muted); opacity: 1; }
 .name-form { display: grid; gap: 16px; max-width: 460px; }
 .name-form .finish-small { justify-self: start; }
 .name-form .problem { margin-top: 0; }
+.part-lines { margin: 0; padding: 0; border: 0; }
+.part-lines input { min-height: 46px; }
+.part-lines input:disabled { border-color: var(--line); color: var(--muted); text-decoration: line-through; }
+.next-boss { margin-top: 16px; }
+a.finish { text-decoration: none; }
 .problem { margin-top: -10px; font-weight: 700; }
 .problem::before { content: '! '; color: var(--edge); }
 .quest-form .switch { flex-wrap: wrap; gap: 8px; }

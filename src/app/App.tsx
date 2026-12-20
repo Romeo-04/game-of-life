@@ -3,7 +3,7 @@ import type { ArcPack, SceneData } from '../arcs/contract';
 import { type BossData, loadBoss } from '../boss/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
 import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
-import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, saveQuest, setContent, startGame, undo, undoAll } from '../game/actions';
+import { type BossDraft, buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, saveBoss, saveQuest, setContent, startGame, undo, undoAll } from '../game/actions';
 import { PLAN_SIZE } from '../game/derive';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
 import { FileButton } from '../screens/FileButton';
@@ -152,6 +152,14 @@ export function App() {
     lastTap.current = performance.now();
     return null;
   };
+  const keepBoss = (draft: BossDraft): string | null => {
+    const outcome = game.act((x, c) => saveBoss(x, draft, c));
+    if (!outcome.ok) return outcome.reason;
+    const { event } = outcome;
+    if (event.type === 'boss_set') tell(`${draft.id ? 'Boss changed' : 'New boss'}: ${event.boss.title}.`, event.id);
+    lastTap.current = performance.now();
+    return null;
+  };
   const takeBack = (id: string) => {
     const outcome = game.act((_, c) => undo(id, c));
     if (outcome.ok) setNotices((old) => old.filter((n) => n.undoId !== id));
@@ -272,7 +280,7 @@ export function App() {
           )}
           {content && screen === 'Quests' && (
             <Quests
-              state={state} content={content} pack={pack} onSave={keepQuest} onPlan={choose}
+              state={state} content={content} pack={pack} onSave={keepQuest} onBoss={keepBoss} onPlan={choose}
               onRemove={(quest) => once(() => quiet((x, c) => removeQuest(x, quest.id, c), `Quest removed: ${quest.title}. Its XP stays.`))}
             />
           )}
@@ -340,16 +348,22 @@ interface NoticeLineProps { notice: Notice; waiting: boolean; onEnd(id: number):
 
 function NoticeLine({ notice, waiting, onEnd, onUndo }: NoticeLineProps) {
   const { id, text, undoId } = notice;
+  /** The line can show up under the finger, and then the second tap of a double tap must not undo the first. */
+  const [ready, setReady] = useState(false);
   // The time to undo starts when the player can see the button.
   useEffect(() => {
     if (waiting) return;
-    const timer = setTimeout(() => onEnd(id), NOTICE_MS);
-    return () => clearTimeout(timer);
+    const open = setTimeout(() => setReady(true), SAME_TAP_MS);
+    const end = setTimeout(() => onEnd(id), NOTICE_MS);
+    return () => {
+      clearTimeout(open);
+      clearTimeout(end);
+    };
   }, [id, waiting, onEnd]);
   return (
     <div className="notice">
       <span>{text}</span>
-      {undoId && <button type="button" aria-label={`Undo: ${text}`} onClick={() => onUndo(undoId)}>Undo</button>}
+      {undoId && <button type="button" aria-label={`Undo: ${text}`} disabled={!ready} onClick={() => onUndo(undoId)}>Undo</button>}
     </div>
   );
 }
