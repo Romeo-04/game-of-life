@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { SAMPLE } from '../data/sample';
-import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, removeQuest, saveQuest, setContent, startGame, undo, undoAll, type Clock, type Result } from './actions';
+import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, removeQuest, saveBoss, saveQuest, setContent, startGame, undo, undoAll, type Clock, type Result } from './actions';
 import { derive } from './derive';
 import type { Cadence, GameEvent, GameState, Reward } from './types';
 
@@ -147,4 +147,51 @@ test.each([
 ])('the player name "%s" gives: %s', (name, answer) => {
   expect(reason(startGame(name, SAMPLE, C))).toBe(answer);
   expect(reason(namePlayer(start, name, C))).toBe(answer);
+});
+
+const boss = SAMPLE.boss!;
+const { id: _id, ...newBoss } = { ...boss, title: 'Run a Marathon', stat: 'STR' as const, parts: ['5 km', '10 km', 'Race day'] };
+const bossGame = (...done: number[]): GameState => ({ ...start, bossPartsDone: done });
+const beatenGame = bossGame(0, 1, 2, 3, 4);
+
+test('a new boss comes when the last one is defeated, or when there is none', () => {
+  const made = { ok: true, event: { type: 'boss_set', boss: { ...newBoss, id: 'new' } } };
+  const messy = { ...newBoss, title: ' Run  a Marathon ', parts: ['5 km', '', ' 10  km ', 'Race day', ' '] };
+  expect(saveBoss(beatenGame, messy, C)).toMatchObject(made);
+  expect(saveBoss({ ...start, content: { ...SAMPLE, boss: null } }, newBoss, C)).toMatchObject(made);
+  expect(reason(saveBoss(bossGame(0, 1), newBoss, C))).toBe('Defeat the boss you have first.');
+  expect(reason(saveBoss(derive([], C.today), newBoss, C))).toBe('Start a game first.');
+});
+
+test('an edited boss keeps its id, and a defeated or replaced boss cannot change', () => {
+  expect(saveBoss(start, { ...boss, title: 'Ship it' }, C)).toMatchObject({ ok: true, event: { type: 'boss_set', boss: { ...boss, title: 'Ship it' } } });
+  expect(reason(saveBoss(beatenGame, boss, C))).toBe('This boss is defeated. Choose the next one.');
+  expect(reason(saveBoss(start, { ...boss, id: 'old' }, C))).toBe('This boss was replaced.');
+});
+
+test('a broken part stays in its place, and an edit cannot defeat the boss', () => {
+  const edit = (parts: string[]) => reason(saveBoss(bossGame(0, 1), { ...boss, parts }, C));
+  expect(edit(['Plan', 'Build', 'Launch'])).toBe('accepted');
+  expect(edit(['Plan', 'Make', 'Launch'])).toBe('A broken part cannot change.');
+  expect(edit(['', 'Build', 'Launch'])).toBe('A broken part cannot change.');
+  expect(edit(['Plan', 'Build'])).toBe('Leave at least one part to break.');
+});
+
+test.each([
+  [{ title: ' ' }, 'Write a name for the boss.'],
+  [{ title: 'x'.repeat(41) }, 'Use at most 40 characters for the name.'],
+  [{ parts: ['One', ' '] }, 'Write at least 2 parts.'],
+  [{ parts: ['1', '2', '3', '4', '5', '6'] }, 'Use at most 5 parts.'],
+  [{ parts: ['One', 'x'.repeat(21)] }, 'Use at most 20 characters for a part.'],
+  [{ parts: ['One', 'one'] }, 'Give each part its own name.'],
+  [{ xp: 300 }, 'Choose one of the XP sizes.'],
+])('a boss with %j is refused', (change, text) => {
+  expect(reason(saveBoss(beatenGame, { ...newBoss, ...change }, C))).toBe(text);
+});
+
+test('an imported boss can keep its own XP size and its longer list of parts', () => {
+  const odd = { ...boss, xp: 550, parts: ['1', '2', '3', '4', '5', '6'] };
+  const s: GameState = { ...start, content: { ...SAMPLE, boss: odd } };
+  expect(reason(saveBoss(s, { ...odd, title: 'Ship it' }, C))).toBe('accepted');
+  expect(reason(saveBoss(s, { ...odd, parts: [...odd.parts, '7'] }, C))).toBe('Use at most 6 parts.');
 });

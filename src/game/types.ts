@@ -26,6 +26,8 @@ export type GameEvent = EventBase &
     /** Adds the quest, or replaces the one with the same id. */
     | { type: 'quest_set'; quest: Quest }
     | { type: 'quest_removed'; questId: string }
+    /** A new boss, or an edit of the boss with the same id. */
+    | { type: 'boss_set'; boss: Boss }
     | { type: 'player_named'; name: string }
     | { type: 'voided'; targetId: string }
   );

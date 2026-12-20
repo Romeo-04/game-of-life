@@ -1,5 +1,5 @@
 import { addDays, isDate } from './dates';
-import type { Badge, Cadence, Content, GameEvent, GameState, Quest, Reward } from './types';
+import type { Badge, Boss, Cadence, Content, GameEvent, GameState, Quest, Reward } from './types';
 
 export type Result = { ok: true; event: GameEvent } | { ok: false; reason: string };
 /** The only place where an action gets the time and a new id, so the rules stay testable. */
@@ -106,6 +106,42 @@ export function saveQuest(s: GameState, draft: QuestDraft, c: Clock): Result {
 export function removeQuest(s: GameState, questId: string, c: Clock): Result {
   if (!s.content?.quests.some((q) => q.id === questId)) return refuse(QUEST_GONE);
   return accept(c, { type: 'quest_removed', questId });
+}
+
+/** The XP sizes for a boss that the player writes. An imported boss can have another size. */
+export const BOSS_XP: readonly number[] = [500, 600, 800, 1000];
+export const BOSS_TITLE_MAX = 40;
+export const PART_MAX = 20;
+export const MIN_PARTS = 2;
+/** The art of the boss has 5 slabs. An imported boss can have more parts. */
+export const maxParts = (boss: Boss | null) => Math.max(5, boss?.parts.length ?? 0);
+
+/** A draft with no id is a new boss. */
+export type BossDraft = Omit<Boss, 'id'> & { id?: string };
+
+export function saveBoss(s: GameState, draft: BossDraft, c: Clock): Result {
+  if (!s.content) return refuse(NO_GAME);
+  const now = s.content.boss;
+  const done = s.bossPartsDone;
+  const beaten = now !== null && done.length >= now.parts.length;
+  if (!draft.id && now && !beaten) return refuse('Defeat the boss you have first.');
+  if (draft.id && draft.id !== now?.id) return refuse('This boss was replaced.');
+  if (draft.id && beaten) return refuse('This boss is defeated. Choose the next one.');
+  const old = draft.id ? now : null;
+
+  const title = clean(draft.title);
+  if (!title) return refuse('Write a name for the boss.');
+  if (title.length > BOSS_TITLE_MAX) return refuse(`Use at most ${BOSS_TITLE_MAX} characters for the name.`);
+  const parts = draft.parts.map(clean).filter(Boolean);
+  if (old && done.some((i) => parts[i] !== old.parts[i])) return refuse('A broken part cannot change.');
+  if (parts.length < MIN_PARTS) return refuse(`Write at least ${MIN_PARTS} parts.`);
+  if (parts.length > maxParts(old)) return refuse(`Use at most ${maxParts(old)} parts.`);
+  if (old && parts.length <= done.length) return refuse('Leave at least one part to break.');
+  if (parts.some((part) => part.length > PART_MAX && !old?.parts.includes(part))) return refuse(`Use at most ${PART_MAX} characters for a part.`);
+  if (new Set(parts.map((part) => part.toLowerCase())).size < parts.length) return refuse('Give each part its own name.');
+  const { stat, xp } = draft;
+  if (xp !== old?.xp && !BOSS_XP.includes(xp)) return refuse('Choose one of the XP sizes.');
+  return accept(c, { type: 'boss_set', boss: { id: draft.id ?? c.newId(), title, stat, xp, parts } });
 }
 
 export function undo(eventId: string, c: Clock): Result {

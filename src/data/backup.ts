@@ -41,6 +41,7 @@ const payloads: Record<GameEvent['type'], Check> = {
   content_set: shape<{ content: Content }>({ content }),
   quest_set: shape<{ quest: Quest }>({ quest }),
   quest_removed: shape<{ questId: string }>({ questId: text }),
+  boss_set: shape<{ boss: Boss }>({ boss }),
   player_named: shape<{ name: string }>({ name: text }),
   voided: shape<{ targetId: string }>({ targetId: text }),
 };
