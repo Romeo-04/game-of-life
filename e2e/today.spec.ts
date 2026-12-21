@@ -20,7 +20,10 @@ test('the level-up ends by itself', async ({ page }) => {
   await openGame(page);
   await questButton(page, 'Read 20 pages').click();
   await expect(page.getByRole('dialog')).toBeVisible();
-  await expect(page.getByRole('dialog')).toBeHidden({ timeout: 4500 });
+  // The level-up lasts 3.5 s and ends at 4.5 s at the latest. Without a graphics card it took 4.9 s, and 9.7 s
+  // in a browser slowed down 12 times. `src/arcs/run.test.ts` checks the exact time; this limit only finds a
+  // scene that never ends.
+  await expect(page.getByRole('dialog')).toBeHidden({ timeout: 15_000 });
 });
 
 test('a double tap counts once, and undo takes it back', async ({ page }) => {
