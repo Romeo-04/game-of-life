@@ -30,13 +30,17 @@ const keyOf = (c: Content) => [c.playerName, ...c.quests.map((q) => q.id)].join(
 
 /** True only when this history never held the player's own content, also not content that was undone. */
 export function isSampleGame(events: GameEvent[]): boolean {
-  if (events.some((e) => ['quest_set', 'quest_removed', 'boss_set', 'player_named'].includes(e.type))) return false;
+  if (events.some((e) => ['quest_set', 'quest_removed', 'boss_set', 'rewards_set', 'player_named'].includes(e.type))) return false;
   const contents = events.flatMap((e) => (e.type === 'content_set' ? [e.content] : []));
   return contents.length > 0 && contents.every((c) => keyOf(c) === keyOf(SAMPLE));
 }
 
-/** The first rewards of the player's own can come in on any day, also after a start with the sample. */
+/**
+ * The first rewards of the player's own can come in on any day, also after a start with the sample. Rewards
+ * that were undone do not count, so an undo does not lock the rewards until the next month.
+ */
 export function hasOwnRewards(events: GameEvent[]): boolean {
   const sample = JSON.stringify(SAMPLE.rewards);
-  return events.some((e) => e.type === 'content_set' && JSON.stringify(e.content.rewards) !== sample);
+  const undone = new Set(events.flatMap((e) => (e.type === 'voided' ? [e.targetId] : [])));
+  return events.some((e) => !undone.has(e.id) && (e.type === 'rewards_set' || (e.type === 'content_set' && JSON.stringify(e.content.rewards) !== sample)));
 }

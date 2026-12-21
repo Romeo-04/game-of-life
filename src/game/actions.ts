@@ -52,10 +52,14 @@ export function planRestDay(_s: GameState, localDate: string, c: Clock): Result 
   return accept(c, { type: 'rest_day' }, localDate);
 }
 
+const rewardList = (rewards: Reward[]) => rewards.map((r) => `${r.id}|${r.name}|${r.price}`).toSorted().join('\n');
+const FIRST_DAY_ONLY = 'Rewards can change only on the first day of a month.';
+/** Rewards change on the first day of a month. */
+export const rewardDay = (today: string) => today.endsWith('-01');
+
 export function setContent(s: GameState, content: Content, c: Clock): Result {
-  const list = (rewards: Reward[]) => rewards.map((r) => `${r.id}|${r.name}|${r.price}`).toSorted().join('\n');
-  const changed = s.content !== null && list(s.content.rewards) !== list(content.rewards);
-  if (changed && !c.today.endsWith('-01')) return refuse('Rewards can change only on the first day of a month.');
+  const changed = s.content !== null && rewardList(s.content.rewards) !== rewardList(content.rewards);
+  if (changed && !rewardDay(c.today)) return refuse(FIRST_DAY_ONLY);
   return accept(c, { type: 'content_set', content });
 }
 
@@ -156,4 +160,30 @@ export function undoAll(events: GameEvent[], keep: GameEvent[], c: Clock): GameE
     const result = undo(e.id, c);
     return skip.has(e.id) || !result.ok ? [] : [result.event];
   });
+}
+
+export const REWARD_NAME_MAX = 40;
+export const PRICE_MAX = 99_999;
+export const MAX_REWARDS = 10;
+
+/** A draft with no id is a new reward. A price that is not a number is `NaN`. */
+export type RewardDraft = Omit<Reward, 'id'> & { id?: string };
+
+/**
+ * Replaces all rewards in one event. `anyDay` is true while the rewards are not the player's own yet: the
+ * first own rewards can come on any day, as with an import.
+ */
+export function saveRewards(s: GameState, drafts: RewardDraft[], anyDay: boolean, c: Clock): Result {
+  if (!s.content) return refuse(NO_GAME);
+  if (!anyDay && !rewardDay(c.today)) return refuse(FIRST_DAY_ONLY);
+  const rows = drafts.map((d) => ({ ...d, name: clean(d.name) })).filter((d) => d.name || (Number.isFinite(d.price) && d.price !== 0));
+  if (rows.some((d) => !d.name)) return refuse('Write a name for each reward.');
+  if (rows.some((d) => !Number.isInteger(d.price) || d.price < 1 || d.price > PRICE_MAX)) return refuse(`Give each reward a whole price from 1 to ${PRICE_MAX.toLocaleString('en-US')} coins.`);
+  if (rows.some((d) => d.name.length > REWARD_NAME_MAX)) return refuse(`Use at most ${REWARD_NAME_MAX} characters for a reward.`);
+  if (new Set(rows.map((d) => d.name.toLowerCase())).size < rows.length) return refuse('Each reward needs its own name.');
+  if (rows.length > MAX_REWARDS) return refuse(`Use at most ${MAX_REWARDS} rewards.`);
+  const known = new Set(s.content.rewards.map((r) => r.id));
+  const rewards = rows.map(({ id, name, price }) => ({ id: id && known.has(id) ? id : c.newId(), name, price }));
+  if (rewardList(rewards) === rewardList(s.content.rewards)) return refuse('Nothing changed.');
+  return accept(c, { type: 'rewards_set', rewards });
 }
