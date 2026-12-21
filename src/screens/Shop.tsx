@@ -1,15 +1,38 @@
+import { useState } from 'react';
+import { type RewardDraft, rewardDay } from '../game/actions';
+import { dayAndMonth, nextMonthStart } from '../game/dates';
 import type { GameState, Reward } from '../game/types';
+import { RewardsForm } from './RewardsForm';
 
-interface Props { state: GameState; rewards: Reward[]; onBuy(reward: Reward): void }
+interface Props {
+  state: GameState;
+  rewards: Reward[];
+  today: string;
+  /** True while the rewards are not the player's own yet: the first own rewards can come on any day. */
+  firstRewards: boolean;
+  onBuy(reward: Reward): void;
+  /** Gives the reason when the rewards were not saved. */
+  onSave(drafts: RewardDraft[]): string | null;
+}
 
-export function Shop({ state, rewards, onBuy }: Props) {
+export function Shop({ state, rewards, today, firstRewards, onBuy, onSave }: Props) {
+  const [open, setOpen] = useState(false);
+  const canChange = firstRewards || rewardDay(today);
   return (
     <section>
       <header className="screen-head">
         <h1>The loot <span>is real.</span></h1>
         <p>You did the work. Take something back. Prices can change only on the first day of a month.</p>
       </header>
-      {rewards.length === 0 && <p className="empty">Your content has no rewards yet. Add some to your file and import it in Settings.</p>}
+      <div className="shop-tools">
+        {canChange && <button type="button" className="finish-small" onClick={() => setOpen(true)}>{firstRewards ? 'Set your rewards' : 'Change rewards'}</button>}
+        <p className="group-note">
+          {firstRewards ? 'Your first own rewards can come on any day. Then they change on the first day of a month.'
+            : canChange ? 'Today is the first day of the month. Rewards can change until midnight.'
+            : `Next change: ${dayAndMonth(nextMonthStart(today))}.`}
+        </p>
+      </div>
+      {rewards.length === 0 && <p className="empty">No rewards yet.</p>}
       <ul className="rewards">
         {rewards.map((reward) => {
           const missing = reward.price - state.coins;
@@ -25,6 +48,7 @@ export function Shop({ state, rewards, onBuy }: Props) {
           );
         })}
       </ul>
+      {open && <RewardsForm rewards={rewards} today={today} onSave={onSave} onClose={() => setOpen(false)} />}
     </section>
   );
 }
