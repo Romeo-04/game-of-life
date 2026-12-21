@@ -28,6 +28,8 @@ export type GameEvent = EventBase &
     | { type: 'quest_removed'; questId: string }
     /** A new boss, or an edit of the boss with the same id. */
     | { type: 'boss_set'; boss: Boss }
+    /** Replaces all rewards. */
+    | { type: 'rewards_set'; rewards: Reward[] }
     | { type: 'player_named'; name: string }
     | { type: 'voided'; targetId: string }
   );

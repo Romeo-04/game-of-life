@@ -20,9 +20,17 @@ test('a sample game with a change is the player\'s own game', () => {
   expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'quest_removed', questId: 'read' }])).toBe(false);
   expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'player_named', name: 'MIRA VALE' }])).toBe(false);
   expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'boss_set', boss: { ...SAMPLE.boss!, title: 'Mine' } }])).toBe(false);
+  expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'rewards_set', rewards: [] }])).toBe(false);
 });
 
 test('the sample rewards are not own rewards', () => {
   expect(hasOwnRewards([set('a', SAMPLE)])).toBe(false);
   expect(hasOwnRewards([set('a', SAMPLE), set('b', { ...SAMPLE, rewards: [] })])).toBe(true);
+});
+
+test('rewards that the player set in the game are own rewards, until they are undone', () => {
+  const change: GameEvent = { id: 'b', occurredAt: '2027-03-02T08:00:00.000Z', localDate: '2027-03-02', type: 'rewards_set', rewards: [] };
+  expect(hasOwnRewards([set('a', SAMPLE), change])).toBe(true);
+  expect(hasOwnRewards([set('a', SAMPLE), change, undone('b')])).toBe(false);
+  expect(hasOwnRewards([set('a', SAMPLE), set('b', { ...SAMPLE, rewards: [] }), undone('b')])).toBe(false);
 });

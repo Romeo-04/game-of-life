@@ -1,6 +1,6 @@
-import { expect, test } from 'vitest';
+import { describe, expect, test } from 'vitest';
 import { SAMPLE } from '../data/sample';
-import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, removeQuest, saveBoss, saveQuest, setContent, startGame, undo, undoAll, type Clock, type Result } from './actions';
+import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, removeQuest, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll, type Clock, type Result } from './actions';
 import { derive } from './derive';
 import type { Cadence, GameEvent, GameState, Reward } from './types';
 
@@ -196,4 +196,46 @@ test('an imported boss can keep its own XP size and its longer list of parts', (
   const s: GameState = { ...start, content: { ...SAMPLE, boss: odd } };
   expect(reason(saveBoss(s, { ...odd, title: 'Ship it' }, C))).toBe('accepted');
   expect(reason(saveBoss(s, { ...odd, parts: [...odd.parts, '7'] }, C))).toBe('Use at most 6 parts.');
+});
+
+describe('the player sets the rewards', () => {
+  let n = 0;
+  const C1: Clock = { ...clock('2027-04-01'), newId: () => `new-${(n += 1)}` };
+  const own = (...rows: [string, number][]) => rows.map(([name, price]) => ({ name, price }));
+  const kept = SAMPLE.rewards.map((r) => ({ ...r }));
+  const save = (drafts: Parameters<typeof saveRewards>[1], anyDay = false, c = C1) => saveRewards(start, drafts, anyDay, c);
+
+  test('on the first day of a month the whole list changes in one event, and a kept reward keeps its id', () => {
+    n = 0;
+    const drafts = [{ ...kept[0]!, price: 60 }, ...own(['  Long   walk ', 25])];
+    expect(save(drafts)).toEqual({ ok: true, event: { id: 'new-2', occurredAt: C1.now, localDate: '2027-04-01', type: 'rewards_set', rewards: [{ id: 'coffee', name: 'Coffee treat', price: 60 }, { id: 'new-1', name: 'Long walk', price: 25 }] } });
+  });
+
+  test('on another day the rewards change only while they are not the own ones yet', () => {
+    expect(reason(save(own(['Book', 300]), false, C))).toBe('Rewards can change only on the first day of a month.');
+    expect(reason(save(own(['Book', 300]), true, C))).toBe('accepted');
+  });
+
+  test('empty lines are left out, and the list can be empty', () => {
+    expect(save([...own(['Book', 300]), { name: ' ', price: Number.NaN }])).toMatchObject({ ok: true, event: { rewards: [{ name: 'Book', price: 300 }] } });
+    expect(save([])).toMatchObject({ ok: true, event: { rewards: [] } });
+  });
+
+  test.each([
+    [own(['', 50]), 'Write a name for each reward.'],
+    [own(['Book', Number.NaN]), 'Give each reward a whole price from 1 to 99,999 coins.'],
+    [own(['Book', 0]), 'Give each reward a whole price from 1 to 99,999 coins.'],
+    [own(['Book', 12.5]), 'Give each reward a whole price from 1 to 99,999 coins.'],
+    [own(['Book', 100_000]), 'Give each reward a whole price from 1 to 99,999 coins.'],
+    [own(['x'.repeat(41), 50]), 'Use at most 40 characters for a reward.'],
+    [own(['Book', 50], [' book ', 60]), 'Each reward needs its own name.'],
+    [own(...Array.from({ length: 11 }, (_, i): [string, number] => [`R${i}`, 10])), 'Use at most 10 rewards.'],
+    [kept, 'Nothing changed.'],
+  ])('a list is refused when it breaks a rule (%#)', (drafts, why) => {
+    expect(reason(save(drafts))).toBe(why);
+  });
+
+  test('rewards need a game first', () => {
+    expect(reason(saveRewards(derive([], C1.today), own(['Book', 300]), true, C1))).toBe('Start a game first.');
+  });
 });

@@ -14,3 +14,14 @@ export function weekStart(date: string): string {
   const sinceMonday = (new Date(date).getUTCDay() + 6) % 7;
   return addDays(date, -sinceMonday);
 }
+
+/** The first day of the month after this date. */
+export function nextMonthStart(date: string): string {
+  const [year, month] = date.split('-').map(Number) as [number, number];
+  return month === 12 ? `${year + 1}-01-01` : `${year}-${String(month + 1).padStart(2, '0')}-01`;
+}
+
+/** A date as the player reads it, for example "1 April". */
+export function dayAndMonth(date: string): string {
+  return new Date(`${date}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
+}

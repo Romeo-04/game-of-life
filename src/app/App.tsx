@@ -3,7 +3,7 @@ import type { ArcPack, SceneData } from '../arcs/contract';
 import { type BossData, loadBoss } from '../boss/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
 import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
-import { type BossDraft, buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, saveBoss, saveQuest, setContent, startGame, undo, undoAll } from '../game/actions';
+import { type BossDraft, buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, type RewardDraft, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll } from '../game/actions';
 import { PLAN_SIZE } from '../game/derive';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
 import { FileButton } from '../screens/FileButton';
@@ -160,6 +160,13 @@ export function App() {
     lastTap.current = performance.now();
     return null;
   };
+  const keepRewards = (drafts: RewardDraft[]): string | null => {
+    const outcome = game.act((x, c) => saveRewards(x, drafts, !hasOwnRewards(game.events), c));
+    if (!outcome.ok) return outcome.reason;
+    tell('Rewards saved.', outcome.event.id);
+    lastTap.current = performance.now();
+    return null;
+  };
   const takeBack = (id: string) => {
     const outcome = game.act((_, c) => undo(id, c));
     if (outcome.ok) setNotices((old) => old.filter((n) => n.undoId !== id));
@@ -285,7 +292,9 @@ export function App() {
             />
           )}
           {content && screen === 'Shop' && (
-            <Shop state={state} rewards={content.rewards} onBuy={(reward) => once(() => quiet((x, c) => buyReward(x, reward, c), `${reward.name} is yours. Enjoy it.`))} />
+            <Shop
+              state={state} rewards={content.rewards} today={game.today} firstRewards={!hasOwnRewards(game.events)} onSave={keepRewards}
+              onBuy={(reward) => once(() => quiet((x, c) => buyReward(x, reward, c), `${reward.name} is yours. Enjoy it.`))} />
           )}
           {content && screen === 'Story' && (
             <Story

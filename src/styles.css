@@ -167,6 +167,12 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); f
 .part-lines input { min-height: 46px; }
 .part-lines input:disabled { border-color: var(--line); color: var(--muted); text-decoration: line-through; }
 .next-boss { margin-top: 16px; }
+.shop-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 18px; margin: -18px 0 34px; }
+.reward-lines { margin: 0; padding: 0; border: 0; }
+.reward-line { display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+.reward-line input { min-width: 0; min-height: 46px; }
+/* Room for 5 digits, the highest price. */
+.reward-line input:last-child { width: calc(5ch + 26px); padding: 0 12px; text-align: right; font-family: var(--mono); }
 a.finish { text-decoration: none; }
 .problem { margin-top: -10px; font-weight: 700; }
 .problem::before { content: '! '; color: var(--edge); }

@@ -246,3 +246,19 @@ describe('boss changes', () => {
     expect(derive([set(day(1), NEXT)], day(1)).content).toBeNull();
   });
 });
+
+describe('reward changes', () => {
+  const OWN: Reward[] = [{ id: 'walk', name: 'Long walk', price: 30 }];
+  const set = (date: string, rewards: Reward[]): GameEvent => ({ ...base(date), type: 'rewards_set', rewards });
+
+  test('a change replaces all rewards and keeps the coins that were spent', () => {
+    const list = [content(day(1)), milestone(day(1), 'm', 100), buy(day(1), 40), set(day(2), OWN)];
+    expect(derive(list, day(2))).toMatchObject({ coins: 60, content: { rewards: OWN, playerName: 'KAI ARDEN' } });
+  });
+
+  test('undo gives the old rewards back', () => {
+    const change = set(day(2), OWN);
+    const before = derive([content(day(1))], day(2)).content?.rewards;
+    expect(derive([content(day(1)), change, undo(day(2), change.id)], day(2)).content?.rewards).toEqual(before);
+  });
+});
