@@ -130,6 +130,9 @@ export function derive(events: GameEvent[], today: string): GameState {
         // A part that was broken on another device can be the last open one.
         if (content) payBoss(e, e.boss);
         break;
+      case 'badges_set':
+        edit(() => ({ badges: e.badges }));
+        break;
       case 'rewards_set':
         edit(() => ({ rewards: e.rewards }));
         break;

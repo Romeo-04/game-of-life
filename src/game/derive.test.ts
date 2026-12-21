@@ -262,3 +262,21 @@ describe('reward changes', () => {
     expect(derive([content(day(1)), change, undo(day(2), change.id)], day(2)).content?.rewards).toEqual(before);
   });
 });
+
+describe('badge changes', () => {
+  const OWN: Badge[] = [{ id: 'early', name: 'Early bird', stat: 'STR' }];
+  const set = (date: string, badges: Badge[]): GameEvent => ({ ...base(date), type: 'badges_set', badges });
+
+  test('a change replaces all badges and keeps the XP of a badge that was earned', () => {
+    const list = [content(day(1), { badges: [BADGE] }), badge(day(1)), set(day(2), OWN)];
+    expect(derive(list, day(2))).toMatchObject({ xp: { CHA: 50 }, badges: ['first'], content: { badges: OWN } });
+  });
+
+  test('a new badge pays once, and undo gives the old badges back', () => {
+    const change = set(day(2), OWN);
+    const claim: GameEvent = { ...base(day(2)), type: 'badge_earned', badge: OWN[0]! };
+    expect(derive([content(day(1)), change, claim, { ...claim, id: 'again' }], day(2)).xp.STR).toBe(50);
+    const before = derive([content(day(1))], day(2)).content?.badges;
+    expect(derive([content(day(1)), change, undo(day(2), change.id)], day(2)).content?.badges).toEqual(before);
+  });
+});

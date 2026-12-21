@@ -21,6 +21,7 @@ test('a sample game with a change is the player\'s own game', () => {
   expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'player_named', name: 'MIRA VALE' }])).toBe(false);
   expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'boss_set', boss: { ...SAMPLE.boss!, title: 'Mine' } }])).toBe(false);
   expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'rewards_set', rewards: [] }])).toBe(false);
+  expect(isSampleGame([set('a', SAMPLE), { ...at, id: 'b', type: 'badges_set', badges: [] }])).toBe(false);
 });
 
 test('the sample rewards are not own rewards', () => {

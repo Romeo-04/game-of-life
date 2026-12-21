@@ -1,5 +1,5 @@
 import { addDays, isDate } from './dates';
-import type { Badge, Boss, Cadence, Content, GameEvent, GameState, Quest, Reward } from './types';
+import { type Badge, type Boss, type Cadence, type Content, type GameEvent, type GameState, type Quest, type Reward, STATS } from './types';
 
 export type Result = { ok: true; event: GameEvent } | { ok: false; reason: string };
 /** The only place where an action gets the time and a new id, so the rules stay testable. */
@@ -186,4 +186,28 @@ export function saveRewards(s: GameState, drafts: RewardDraft[], anyDay: boolean
   const rewards = rows.map(({ id, name, price }) => ({ id: id && known.has(id) ? id : c.newId(), name, price }));
   if (rewardList(rewards) === rewardList(s.content.rewards)) return refuse('Nothing changed.');
   return accept(c, { type: 'rewards_set', rewards });
+}
+
+export const BADGE_NAME_MAX = 40;
+export const MAX_BADGES = 12;
+
+/** A draft with no id is a new badge. */
+export type BadgeDraft = Omit<Badge, 'id'> & { id?: string };
+
+const badgeList = (badges: Badge[]) => badges.map((b) => `${b.id}|${b.name}|${b.stat}`).join('\n');
+
+/** Replaces all badges in one event. An earned badge stays as it is, so its XP cannot come twice. */
+export function saveBadges(s: GameState, drafts: BadgeDraft[], c: Clock): Result {
+  if (!s.content) return refuse(NO_GAME);
+  const rows = drafts.map((d) => ({ ...d, name: clean(d.name) })).filter((d) => d.name);
+  const earned = s.content.badges.filter((b) => s.badges.includes(b.id));
+  if (earned.some((b) => !rows.some((d) => d.id === b.id && d.name === b.name && d.stat === b.stat))) return refuse('An earned badge cannot change.');
+  if (rows.some((d) => d.name.length > BADGE_NAME_MAX)) return refuse(`Use at most ${BADGE_NAME_MAX} characters for a badge.`);
+  if (rows.some((d) => !STATS.includes(d.stat))) return refuse('Choose a stat for each badge.');
+  if (new Set(rows.map((d) => d.name.toLowerCase())).size < rows.length) return refuse('Each badge needs its own name.');
+  if (rows.length > MAX_BADGES) return refuse(`Use at most ${MAX_BADGES} badges.`);
+  const known = new Set(s.content.badges.map((b) => b.id));
+  const badges = rows.map(({ id, name, stat }) => ({ id: id && known.has(id) ? id : c.newId(), name, stat }));
+  if (badgeList(badges) === badgeList(s.content.badges)) return refuse('Nothing changed.');
+  return accept(c, { type: 'badges_set', badges });
 }

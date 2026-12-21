@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { SAMPLE } from '../data/sample';
-import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, removeQuest, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll, type Clock, type Result } from './actions';
+import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, removeQuest, saveBadges, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll, type Clock, type Result } from './actions';
 import { derive } from './derive';
 import type { Cadence, GameEvent, GameState, Reward } from './types';
 
@@ -237,5 +237,45 @@ describe('the player sets the rewards', () => {
 
   test('rewards need a game first', () => {
     expect(reason(saveRewards(derive([], C1.today), own(['Book', 300]), true, C1))).toBe('Start a game first.');
+  });
+});
+
+describe('the player sets the badges', () => {
+  let n = 0;
+  const C1: Clock = { ...clock('2027-03-10'), newId: () => `new-${(n += 1)}` };
+  const kept = SAMPLE.badges.map((b) => ({ ...b }));
+  const earned = { ...start, badges: ['day-one'] };
+  const save = (drafts: Parameters<typeof saveBadges>[1], s = start) => saveBadges(s, drafts, C1);
+
+  test('the whole list changes in one event on any day, and a kept badge keeps its id', () => {
+    n = 0;
+    const drafts = [{ ...kept[0]!, name: 'First Day' }, { name: '  Early   bird ', stat: 'STR' as const }];
+    expect(save(drafts)).toEqual({ ok: true, event: { id: 'new-2', occurredAt: C1.now, localDate: C1.today, type: 'badges_set', badges: [{ id: 'day-one', name: 'First Day', stat: 'WIS' }, { id: 'new-1', name: 'Early bird', stat: 'STR' }] } });
+  });
+
+  test('empty lines are left out, and the list can be empty', () => {
+    expect(save([kept[0]!, { name: ' ', stat: 'INT' }])).toMatchObject({ ok: true, event: { badges: [kept[0]] } });
+    expect(save([])).toMatchObject({ ok: true, event: { badges: [] } });
+  });
+
+  test('an earned badge stays as it is', () => {
+    expect(reason(save(kept.slice(1), earned))).toBe('An earned badge cannot change.');
+    expect(reason(save([{ ...kept[0]!, name: 'Day Two' }, ...kept.slice(1)], earned))).toBe('An earned badge cannot change.');
+    expect(reason(save([{ ...kept[0]!, stat: 'INT' }, ...kept.slice(1)], earned))).toBe('An earned badge cannot change.');
+    expect(reason(save([kept[0]!], earned))).toBe('accepted');
+  });
+
+  test.each([
+    [[{ name: 'x'.repeat(41), stat: 'INT' as const }], 'Use at most 40 characters for a badge.'],
+    [[{ name: 'Badge', stat: 'LUCK' as never }], 'Choose a stat for each badge.'],
+    [[{ name: 'Badge', stat: 'INT' as const }, { name: ' badge ', stat: 'STR' as const }], 'Each badge needs its own name.'],
+    [Array.from({ length: 13 }, (_, i) => ({ name: `B${i}`, stat: 'INT' as const })), 'Use at most 12 badges.'],
+    [kept, 'Nothing changed.'],
+  ])('a list is refused when it breaks a rule (%#)', (drafts, why) => {
+    expect(reason(save(drafts))).toBe(why);
+  });
+
+  test('badges need a game first', () => {
+    expect(reason(saveBadges(derive([], C1.today), [{ name: 'Badge', stat: 'INT' }], C1))).toBe('Start a game first.');
   });
 });

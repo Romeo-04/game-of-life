@@ -30,7 +30,7 @@ const keyOf = (c: Content) => [c.playerName, ...c.quests.map((q) => q.id)].join(
 
 /** True only when this history never held the player's own content, also not content that was undone. */
 export function isSampleGame(events: GameEvent[]): boolean {
-  if (events.some((e) => ['quest_set', 'quest_removed', 'boss_set', 'rewards_set', 'player_named'].includes(e.type))) return false;
+  if (events.some((e) => ['quest_set', 'quest_removed', 'boss_set', 'badges_set', 'rewards_set', 'player_named'].includes(e.type))) return false;
   const contents = events.flatMap((e) => (e.type === 'content_set' ? [e.content] : []));
   return contents.length > 0 && contents.every((c) => keyOf(c) === keyOf(SAMPLE));
 }
