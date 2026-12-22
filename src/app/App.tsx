@@ -3,7 +3,7 @@ import type { ArcPack, SceneData } from '../arcs/contract';
 import { type BossData, loadBoss } from '../boss/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
 import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
-import { type BossDraft, buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, type RewardDraft, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll } from '../game/actions';
+import { type BadgeDraft, type BossDraft, buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, type RewardDraft, saveBadges, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll } from '../game/actions';
 import { PLAN_SIZE } from '../game/derive';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
 import { FileButton } from '../screens/FileButton';
@@ -167,6 +167,13 @@ export function App() {
     lastTap.current = performance.now();
     return null;
   };
+  const keepBadges = (drafts: BadgeDraft[]): string | null => {
+    const outcome = game.act((x, c) => saveBadges(x, drafts, c));
+    if (!outcome.ok) return outcome.reason;
+    tell('Badges saved.', outcome.event.id);
+    lastTap.current = performance.now();
+    return null;
+  };
   const takeBack = (id: string) => {
     const outcome = game.act((_, c) => undo(id, c));
     if (outcome.ok) setNotices((old) => old.filter((n) => n.undoId !== id));
@@ -299,7 +306,7 @@ export function App() {
           {content && screen === 'Story' && (
             <Story
               state={state} content={content} events={game.events} today={game.today}
-              onClaim={(badge, area) => perform((x, c) => claimBadge(x, badge, c), badge.name, area)}
+              onClaim={(badge, area) => perform((x, c) => claimBadge(x, badge, c), badge.name, area)} onSaveBadges={keepBadges}
               onReplay={replay} onCopy={copy}
             />
           )}

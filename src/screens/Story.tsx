@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react';
 import { type ArcPack, loadArc } from '../arcs/contract';
 import { addDays, weekStart } from '../game/dates';
 import { ARC_FROM_LEVEL } from '../game/levels';
+import type { BadgeDraft } from '../game/actions';
 import { weeklyRecap } from '../game/recap';
 import type { Badge, Content, GameEvent, GameState } from '../game/types';
+import { BadgesForm } from './BadgesForm';
 import { Switch } from './Switch';
 
 type Week = 'This week' | 'Last week';
@@ -14,12 +16,15 @@ interface Props {
   events: GameEvent[];
   today: string;
   onClaim(badge: Badge, area: DOMRect): void;
+  /** Gives the reason when the badges were not saved. */
+  onSaveBadges(drafts: BadgeDraft[]): string | null;
   onReplay(pack: ArcPack, arcNumber: number): void;
   onCopy(text: string): void;
 }
 
-export function Story({ state, content, events, today, onClaim, onReplay, onCopy }: Props) {
+export function Story({ state, content, events, today, onClaim, onSaveBadges, onReplay, onCopy }: Props) {
   const [week, setWeek] = useState<Week>('This week');
+  const [editing, setEditing] = useState(false);
   const monday = addDays(weekStart(today), week === 'This week' ? 0 : -7);
   const recap = weeklyRecap(events.filter((e) => e.localDate <= today), monday);
   return (
@@ -33,7 +38,10 @@ export function Story({ state, content, events, today, onClaim, onReplay, onCopy
       </ol>
 
       <section aria-labelledby="badges">
-        <div className="section-title"><h2 id="badges">Badges</h2><span className="rule" /><span className="count">{state.badges.length} earned</span></div>
+        <div className="section-title"><h2 id="badges">Badges</h2><span className="rule" /><span className="count">{state.badges.length} earned</span>
+          <button type="button" className="finish-small" onClick={() => setEditing(true)}>{content.badges.length ? 'Change badges' : 'Add badges'}</button>
+        </div>
+        {content.badges.length === 0 && <p className="empty">No badges yet.</p>}
         <ul className="badges">
           {content.badges.map((badge) => {
             const earned = state.badges.includes(badge.id);
@@ -47,6 +55,7 @@ export function Story({ state, content, events, today, onClaim, onReplay, onCopy
             );
           })}
         </ul>
+        {editing && <BadgesForm badges={content.badges} earned={state.badges} onSave={onSaveBadges} onClose={() => setEditing(false)} />}
       </section>
 
       <section aria-labelledby="recap">

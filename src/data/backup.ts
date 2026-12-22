@@ -42,6 +42,7 @@ const payloads: Record<GameEvent['type'], Check> = {
   quest_set: shape<{ quest: Quest }>({ quest }),
   quest_removed: shape<{ questId: string }>({ questId: text }),
   boss_set: shape<{ boss: Boss }>({ boss }),
+  badges_set: shape<{ badges: Badge[] }>({ badges: uniqueIds(badge) }),
   rewards_set: shape<{ rewards: Reward[] }>({ rewards: uniqueIds(reward) }),
   player_named: shape<{ name: string }>({ name: text }),
   voided: shape<{ targetId: string }>({ targetId: text }),

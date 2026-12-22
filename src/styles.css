@@ -173,6 +173,14 @@ input[type='checkbox'] { width: 20px; height: 20px; accent-color: var(--edge); f
 .reward-line input { min-width: 0; min-height: 46px; }
 /* Room for 5 digits, the highest price. */
 .reward-line input:last-child { width: calc(5ch + 26px); padding: 0 12px; text-align: right; font-family: var(--mono); }
+.badge-lines { margin: 0; padding: 0; border: 0; }
+.badge-line { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: center; }
+.badge-line input { min-width: 0; min-height: 46px; }
+.badge-line select { min-height: 46px; padding: 0 10px; border: 1px solid var(--muted); background: var(--raised); color: inherit; font: 15px var(--mono); }
+.badge-line[data-earned] { min-height: 46px; padding: 0 14px; border: 1px dashed var(--line); }
+.badge-line[data-earned] p { margin: 0; }
+.badge-line[data-earned] p:last-child { font: 13px var(--mono); color: var(--muted); }
+.badge-line[data-earned] span { color: var(--edge); }
 a.finish { text-decoration: none; }
 .problem { margin-top: -10px; font-weight: 700; }
 .problem::before { content: '! '; color: var(--edge); }

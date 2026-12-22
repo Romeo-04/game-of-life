@@ -69,6 +69,9 @@ tap -> event -> saved on the device -> derive() -> screen + scene
   up to 10 rewards, each with a name and a whole price from 1 to 99,999 coins. The first own rewards can
   come on any day, like a first import. After that, the list changes only on the first day of a month.
   An undone change does not count, so it does not lock the rewards.
+- **The player can set the badges in the game** (added 2026-12-22). The whole list changes in one event, on
+  any day: up to 12 badges, each with a name of up to 40 characters and a stat. An earned badge stays as it
+  is, so its 50 XP cannot come twice.
 
 ## Game rules
 
@@ -101,7 +104,7 @@ tap -> event -> saved on the device -> derive() -> screen + scene
 | Today | Hero panel, four stats, three chosen daily panels, weekly quest, boss. One tap finishes a panel. Undo stays for 10 seconds. |
 | Quests | The boss and every quest in one place: add, edit, remove, and choose up to three daily quests for Today. Undo stays for 10 seconds. Added 2026-12-17, the boss 2026-12-20. |
 | Shop | Rewards as collectible panels. Says how many coins are missing. Sets the rewards, and says when they can change next (added 2026-12-21). |
-| Story | Arc gallery (locked arcs are black panels), badges, weekly recap that can be copied as text. |
+| Story | Arc gallery (locked arcs are black panels), badges, weekly recap that can be copied as text. Sets the badges (added 2026-12-22). |
 | Settings | Login, player name, import content, export a backup, replay scenes, reduce motion. |
 
 ## Arcs: the spectrum
