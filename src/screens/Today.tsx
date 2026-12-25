@@ -118,7 +118,7 @@ function QuestRow({ quest, done, xp, onFinish }: RowProps) {
         <p className="quest-meta">
           <span className="quest-stat"><Icon name={quest.stat} />{quest.stat}</span>
           <span>+{xp} XP</span>
-          <span className="quest-coins"><Icon name="coin" />+{xp}</span>
+          <span className="quest-coins"><Icon name="coin" />+{xp}<span className="sr-only"> coins</span></span>
         </p>
       </div>
       <button type="button" className="finish" disabled={done} onClick={onFinish} aria-label={done ? `${quest.title} is done` : `Finish ${quest.title}`}>

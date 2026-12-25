@@ -253,6 +253,11 @@ test('a screen reader finds the four stats as groups in one region', async ({ pa
   await expect(stats.getByRole('group', { name: /^INT, / })).toBeVisible();
 });
 
+test('a quest row says how many coins it pays, not only a number', async ({ page }) => {
+  await openGame(page);
+  await expect(page.locator('[data-page] .quest').filter({ hasText: 'Read 20 pages' })).toContainText('+15 coins');
+});
+
 test('nothing is wider than the screen', async ({ page }) => {
   await openGame(page);
   await settled(page);
