@@ -40,7 +40,7 @@ export interface ArcPack {
   /** CSS `object-position` for the phone crop. */
   focus: { hero: string; splash: string };
   scenes: { questClear: Scene; levelUp: Scene; awaken: Scene };
-  /** Quiet motion behind the hero. Not called with reduced motion. Ends when the signal aborts. */
+  /** Quiet motion over the scene art. Not called with reduced motion. Ends when the signal aborts; the scene then empties the layer. */
   ambient?: (layer: HTMLElement, signal: AbortSignal) => void;
   /** The change from one screen to another. Not called with reduced motion. */
   turn?: Turn;

@@ -1,4 +1,4 @@
-import { lean, live, paper, random, shader } from '../fx';
+import { live, paper, random, shader } from '../fx';
 import { clamp, out } from '../kit';
 import { eyes, SMOKE } from './smoke';
 
@@ -19,7 +19,6 @@ void main() {
 
 /** Smoke crawls over the hero, embers rise in it, and sometimes something looks back. */
 export function ambient(layer: HTMLElement, signal: AbortSignal): void {
-  lean(layer, signal);
   const smoke = shader(layer, BODY, [], 'violet-fill', 0.4);
   signal.addEventListener('abort', () => smoke.dispose());
   const sheet = paper(layer);

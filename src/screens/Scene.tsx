@@ -11,8 +11,14 @@ export function Scene({ pack, still, lead }: { pack: ArcPack; still: boolean; le
     const host = layer.current;
     const ambient = pack.ambient;
     if (still || !host || !ambient) return;
-    let controller = new AbortController();
-    ambient(host, controller.signal);
+    /** Starts the effect on the layer. When it ends, what it drew goes with it. */
+    const start = () => {
+      const controller = new AbortController();
+      controller.signal.addEventListener('abort', () => host.replaceChildren());
+      ambient(host, controller.signal);
+      return controller;
+    };
+    let controller = start();
     // An effect measures the screen once, so it starts again when the screen settles at a new size. A
     // hidden layer (under a level-up) has no size and keeps its effect.
     const measure = () => `${host.clientWidth}x${host.clientHeight}`;
@@ -24,8 +30,7 @@ export function Scene({ pack, still, lead }: { pack: ArcPack; still: boolean; le
         if (!host.clientWidth || !host.clientHeight || measure() === drawn) return;
         drawn = measure();
         controller.abort();
-        controller = new AbortController();
-        ambient(host, controller.signal);
+        controller = start();
       }, SETTLE_MS);
     });
     observer.observe(host);

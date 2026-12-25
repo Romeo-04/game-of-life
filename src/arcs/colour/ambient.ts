@@ -1,4 +1,4 @@
-import { lean, live, paper, random, shader } from '../fx';
+import { live, paper, random, shader } from '../fx';
 import { flake, petal } from './petals';
 
 const BODY = `
@@ -19,7 +19,6 @@ void main() {
 
 /** Sunlight walks over the hero, petals cross it at three depths, and gold dust flashes in the beams. */
 export function ambient(layer: HTMLElement, signal: AbortSignal): void {
-  lean(layer, signal);
   const sun = shader(layer, BODY, [], 'colour-fill', 0.45);
   signal.addEventListener('abort', () => sun.dispose());
   const sheet = paper(layer);

@@ -306,7 +306,6 @@ export function lean(layer: HTMLElement, signal: AbortSignal): void {
   signal.addEventListener('abort', () => {
     hero.style.removeProperty('--lean-x');
     hero.style.removeProperty('--lean-y');
-    layer.replaceChildren();
   });
 }
 

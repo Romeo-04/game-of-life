@@ -1,9 +1,8 @@
-import { lean, live, paper, random } from '../fx';
+import { live, paper, random } from '../fx';
 import { INK, phase, stroke } from './shared';
 
 /** The drawing never stops: hatching boils, a construction circle comes and goes, eraser dust drifts. */
 export function ambient(layer: HTMLElement, signal: AbortSignal): void {
-  lean(layer, signal);
   const sheet = paper(layer);
   if (!sheet) return;
   const { ctx, width: w, height: h } = sheet;

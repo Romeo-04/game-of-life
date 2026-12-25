@@ -1,4 +1,4 @@
-import { lean, live, paper, sceneBox, shader } from '../fx';
+import { live, paper, sceneBox, shader } from '../fx';
 import { asset, BLAZE } from './blaze';
 
 /* Draws only the fire over the scene picture. The box comes from sceneBox(), the place of .scene-art in src/styles.css. */
@@ -25,7 +25,6 @@ void main() {
 
 /** The blade in the picture burns, a glint runs over it, and embers rise. */
 export function ambient(layer: HTMLElement, signal: AbortSignal): void {
-  lean(layer, signal);
   const fire = shader(layer, BODY, [asset('hero')], 'edge-fill', 0.8);
   signal.addEventListener('abort', () => fire.dispose());
   const sheet = paper(layer);
