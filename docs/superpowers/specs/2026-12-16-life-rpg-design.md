@@ -108,7 +108,8 @@ tap -> event -> saved on the device -> derive() -> screen + scene
 | Settings | Login, player name, import content, export a backup, replay scenes, reduce motion. |
 
 Since 2026-12-25 each screen is a set of game windows over the art of the arc, and the lead stands in
-that art on Today.
+that art on Today. `DESIGN.md` at the root of the repository holds the look (decided by the owner on
+2026-12-25).
 
 ## Arcs: the spectrum
 
