@@ -64,7 +64,8 @@
 
 /* Base */
 * { box-sizing: border-box; }
-html { background: var(--page); scrollbar-color: color-mix(in srgb, var(--edge) 45%, transparent) var(--deep); }
+/* Focus and page jumps stop below the fixed top bar, with room for the focus ring. */
+html { background: var(--page); scrollbar-color: color-mix(in srgb, var(--edge) 45%, transparent) var(--deep); scroll-padding-top: 72px; }
 body { margin: 0; color: var(--ink); font: 500 18px/1.4 var(--font-body); overflow-x: clip; }
 h1, h2, h3, p, fieldset, legend { margin: 0; padding: 0; border: 0; font-weight: 400; }
 button, input, select { font: inherit; color: inherit; }
@@ -418,6 +419,9 @@ main.message { max-width: 560px; padding: 160px 20px 40px; }
   main { padding: 72px 20px calc(100px + env(safe-area-inset-bottom)); }
   /* On a phone it sits over the menu, under the thumb. */
   .notices { top: auto; bottom: calc(78px + env(safe-area-inset-bottom)); width: calc(100vw - 28px); }
+  /* The top bar is shorter here, and the menu at the foot covers the bottom too. */
+  html { scroll-padding-top: 68px; }
+  html:has(.topbar nav) { scroll-padding-bottom: calc(78px + env(safe-area-inset-bottom)); }
 }
 @media (max-width: 760px) {
   main { padding-right: 12px; padding-left: 12px; }

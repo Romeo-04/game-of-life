@@ -191,6 +191,38 @@ test('no screen is wider than the display', async ({ page }) => {
   }
 });
 
+test('keyboard focus never hides under the top bar or the bottom menu', async ({ page }) => {
+  // A short screen, so that every screen scrolls.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 640 });
+  await openGame(page);
+  /** The focused button or field, if a bar covers it. The links of the bars themselves are always clear. */
+  const covered = () => page.evaluate(() => {
+    const node = document.activeElement;
+    if (!node || node === document.body || node.closest('.topbar')) return '';
+    const box = node.getBoundingClientRect();
+    const under = [...document.querySelectorAll('.topbar, .topbar nav')]
+      .map((bar) => bar.getBoundingClientRect())
+      .some((bar) => box.bottom > bar.top + 0.5 && box.top < bar.bottom - 0.5 && box.right > bar.left && box.left < bar.right);
+    return under ? `${node.tagName.toLowerCase()} "${(node.getAttribute('aria-label') ?? node.textContent ?? '').trim().slice(0, 30)}" at ${Math.round(box.top)} to ${Math.round(box.bottom)}` : '';
+  });
+  for (const name of ['Today', 'Quests', 'Shop', 'Story', 'Settings']) {
+    await go(page, name);
+    await settled(page);
+    // One turn of each key visits every stop on the screen, and the empty stop after the last one.
+    const stops = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')]
+      .filter((node) => node.tabIndex >= 0 && !node.matches(':disabled') && node.checkVisibility()).length);
+    const hidden: string[] = [];
+    for (const key of ['Tab', 'Shift+Tab']) {
+      for (let step = 0; step <= stops; step++) {
+        await page.keyboard.press(key);
+        const where = await covered();
+        if (where) hidden.push(`${key}: ${where}`);
+      }
+    }
+    expect(hidden, name).toEqual([]);
+  }
+});
+
 test('on a phone every button, link and field is at least 44 px wide and high', async ({ page }, info) => {
   test.skip(info.project.name !== 'phone', 'Touch sizes matter on the phone.');
   await openGame(page);
