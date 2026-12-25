@@ -71,7 +71,7 @@ export function App() {
   /** The arcs whose awakening played since the page opened, also when the device cannot save them. */
   const awake = useRef(new Set<string>());
   const lastTap = useRef(-SAME_TAP_MS);
-  /** For buttons that stay in place and then mean something new: the next boss part, the next reward. */
+  /** For buttons that stay in place and then mean something new (the next boss part, the next reward), and for the list behind a form that just closed. */
   const once = (run: () => void) => {
     const now = performance.now();
     if (now - lastTap.current > SAME_TAP_MS) run();
@@ -306,7 +306,7 @@ export function App() {
           {content && screen === 'Story' && (
             <Story
               state={state} content={content} events={game.events} today={game.today}
-              onClaim={(badge, area) => perform((x, c) => claimBadge(x, badge, c), badge.name, area)} onSaveBadges={keepBadges}
+              onClaim={(badge, area) => once(() => perform((x, c) => claimBadge(x, badge, c), badge.name, area))} onSaveBadges={keepBadges}
               onReplay={replay} onCopy={copy}
             />
           )}
