@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openGame } from './game';
+import { openGame, settled } from './game';
 
 const firstQuest = (page: Page) => page.locator('[data-page] .quest').first();
 const inline = (page: Page, selector: string) => page.locator(selector).first().evaluate((node: HTMLElement) => node.style.transform);
@@ -7,6 +7,8 @@ const inline = (page: Page, selector: string) => page.locator(selector).first().
 test('a quest panel leans toward the mouse and straightens when the mouse leaves', async ({ page }, info) => {
   test.skip(info.project.name === 'phone', 'A touch screen has no mouse to follow.');
   await openGame(page);
+  // The windows open with a scale, so a box measured before they stand is in the wrong place.
+  await settled(page);
   const box = (await firstQuest(page).boundingBox())!;
   await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.2, { steps: 3 });
   await expect(firstQuest(page)).toHaveAttribute('data-lean', '');

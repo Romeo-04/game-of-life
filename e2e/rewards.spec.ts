@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { GameEvent, Reward } from '../src/game/types';
-import { coins, openGame, PLAYED } from './game';
+import { coins, openGame, PLAYED, settled } from './game';
 
 const form = (page: Page) => page.getByRole('dialog', { name: 'Rewards' });
 const line = (page: Page, n: number) => form(page).getByLabel(`Reward ${n}`, { exact: true });
@@ -87,6 +87,7 @@ test('ten long rewards fit the form and the shop', async ({ page }) => {
   await openGame(page, [...PLAYED, { ...OWN_GAME.at(-1)!, type: 'rewards_set', rewards: long } as GameEvent], '2027-04-01T10:00:00+09:00');
   await go(page, 'Shop');
   const extra = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await settled(page);
   expect(await extra()).toBe(0);
   await page.getByRole('button', { name: 'Change rewards' }).click();
   await expect(line(page, 10)).toHaveValue(long[9]!.name);

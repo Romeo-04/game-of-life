@@ -7,13 +7,16 @@ import { type BadgeDraft, type BossDraft, buyReward, claimBadge, finishBossPart,
 import { PLAN_SIZE } from '../game/derive';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
 import { FileButton } from '../screens/FileButton';
+import { Icon, NAV_ICONS } from '../screens/icons';
 import { Login } from '../screens/Login';
 import { NameForm } from '../screens/NameForm';
 import { Quests } from '../screens/Quests';
+import { Scene } from '../screens/Scene';
 import { Settings } from '../screens/Settings';
 import { Shop } from '../screens/Shop';
 import { Story } from '../screens/Story';
 import { Today } from '../screens/Today';
+import { Window } from '../screens/Window';
 import { Stage, type StageHandle } from '../stage/Stage';
 import { clock } from './clock';
 import { coinFlight, useRoll } from './coins';
@@ -264,17 +267,18 @@ export function App() {
   if (game.status === 'failed' || (failed && !pack)) {
     return <Message title="This page is torn" text="The game could not open on this device. Reload the page. If it fails again, check that the browser allows this site to save data." />;
   }
-  if (game.status === 'loading' || !pack) return <main className="message" aria-busy="true"><p>Loading…</p></main>;
+  if (game.status === 'loading' || !pack) return <main className="message" aria-busy="true"><p className="loading">Loading…</p></main>;
 
   const { content } = state;
   return (
     <>
-      <div data-page data-look={pack.id}>
+      <div data-page data-look={pack.id} className="game">
+        <Scene pack={pack} still={still} lead={!content || screen === 'Today'} />
         <TopBar state={state} screen={screen} still={still} />
         <main>
           {!content && (
             <Welcome
-              pack={pack} account={account} sync={sync} onMove={() => void moveGame()}
+              account={account} sync={sync} onMove={() => void moveGame()}
               onName={nameGame} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup}
             />
           )}
@@ -341,7 +345,9 @@ export function TopBar({ state, screen, still = true }: { state: GameState; scre
       <a className="brand" href="#today"><span aria-hidden="true" /><strong>Chapter</strong><small>Life RPG</small></a>
       {state.content && (
         <nav aria-label="Screens">
-          {SCREENS.map((name) => <a key={name} href={hashOf(name)} aria-current={name === screen ? 'page' : undefined}>{name}</a>)}
+          {SCREENS.map((name) => (
+            <a key={name} href={hashOf(name)} aria-current={name === screen ? 'page' : undefined}><Icon name={NAV_ICONS[name]} />{name}</a>
+          ))}
         </nav>
       )}
       {state.content && <Wallet state={state} still={still} />}
@@ -354,8 +360,8 @@ function Wallet({ state, still }: { state: GameState; still: boolean }) {
   const coins = useRoll(state.coins, still);
   return (
     <div className="wallet">
-      <span className="streak">{state.streak.days} day streak{state.streak.bonusPct > 0 && <b> +{state.streak.bonusPct}%</b>}</span>
-      <span className="coins" role="img" aria-label={`${state.coins} coins`}><i />{coins}</span>
+      <span className="chip streak"><Icon name="flame" /><b>{state.streak.days}</b><small> day streak</small>{state.streak.bonusPct > 0 && <em> +{state.streak.bonusPct}%</em>}</span>
+      <span className="chip coins" role="img" aria-label={`${state.coins} coins`}><i><Icon name="coin" /></i>{coins}</span>
     </div>
   );
 }
@@ -385,11 +391,10 @@ function NoticeLine({ notice, waiting, onEnd, onUndo }: NoticeLineProps) {
 }
 
 function Message({ title, text }: { title: string; text: string }) {
-  return <main className="message"><h1>{title}</h1><p>{text}</p></main>;
+  return <main className="message"><div className="win"><h1>{title}</h1><p>{text}</p></div></main>;
 }
 
 interface WelcomeProps {
-  pack: ArcPack;
   account: AccountState;
   sync: SyncState;
   onMove(): void;
@@ -399,17 +404,16 @@ interface WelcomeProps {
   onBackup(text: string): void;
 }
 
-function Welcome({ pack, account, sync, onMove, onName, onSample, onContent, onBackup }: WelcomeProps) {
+function Welcome({ account, sync, onMove, onName, onSample, onContent, onBackup }: WelcomeProps) {
   const { player } = account;
   // Right after a login the game of the account is still on its way.
   if (player && (sync.status === 'waiting' || (sync.status === 'login-needed' && account.user))) {
-    return <section className="welcome"><div className="welcome-copy"><p role="status">Getting your game from your account…</p></div></section>;
+    return <section className="welcome"><div className="win welcome-copy"><p role="status">Getting your game from your account…</p></div></section>;
   }
   return (
-    <section className="welcome">
-      <img src={pack.art.hero} alt="" />
-      <div className="welcome-copy">
-        <h1>Your life. <span>In ink.</span></h1>
+    <section className="welcome" aria-labelledby="welcome-title">
+      <h1 id="welcome-title" className="tagline">Your life. <span>In ink.</span></h1>
+      <Window id="new-game" title="New game" icon="star" className="welcome-copy">
         <p>Finish real tasks. Level up four stats. Spend the coins on real rewards.</p>
         {player && <p>Logged in as {player.email}. Your account has no game yet.</p>}
         {sync.movable.length > 0 && <div className="row"><button type="button" className="finish-small" onClick={onMove}>Move the game on this device into my account</button></div>}
@@ -425,7 +429,7 @@ function Welcome({ pack, account, sync, onMove, onName, onSample, onContent, onB
             <Login onSignIn={account.signIn} />
           </details>
         )}
-      </div>
+      </Window>
     </section>
   );
 }

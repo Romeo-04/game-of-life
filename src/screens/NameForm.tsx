@@ -25,7 +25,7 @@ export function NameForm({ name: current = '', action, main, onName }: Props) {
           onChange={(e) => { setName(e.target.value); setProblem(null); }}
         />
       </label>
-      <button type="submit" className={main ? 'finish' : 'finish-small'}><span>{action}</span>{main && <span aria-hidden="true">↗</span>}</button>
+      <button type="submit" className={main ? 'finish' : 'finish-small'}>{action}</button>
       {problem && <p id="name-problem" className="problem" role="alert">{problem}</p>}
     </form>
   );

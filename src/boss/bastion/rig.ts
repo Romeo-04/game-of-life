@@ -45,7 +45,15 @@ export interface RigState {
   dust?: number;
 }
 
-export function createRig(host: HTMLElement, arena = false) {
+/** What the window of the boss shows: the slabs and the body, or the heap and the lead after the fall. */
+const VIEWS = {
+  standing: { x: 50, y: 110, width: 1200, height: 880 },
+  fallen: { x: 50, y: 760, width: 1200, height: 490 },
+} as const;
+export type ArenaView = keyof typeof VIEWS;
+
+/** Without a view, the boss stands full screen in a scene. */
+export function createRig(host: HTMLElement, arena: ArenaView | false = false) {
   const root = el(`bastion-world${arena ? ' bastion-world-arena' : ''}`);
   const hall = picture('bastion-hall', bossArt('hall'));
   const beam = el('bastion-beam');
@@ -94,12 +102,19 @@ export function createRig(host: HTMLElement, arena = false) {
   function resize(): void {
     width = host.clientWidth || window.innerWidth;
     height = host.clientHeight || window.innerHeight;
-    const phone = width < 700;
-    const room = arena ? (phone ? Math.min(height * 0.5, width * 0.9) : height * 0.9) : (phone ? Math.min(height * 0.52, width * 0.92) : height * 0.92);
-    scale = Math.min(room / WORLD.height, width * (phone ? 0.98 : 0.62) / WORLD.width);
-    left = width * (phone ? 0.5 : 0.66) - (WORLD.width / 2) * scale;
-    // The world stands on the floor of the hall.
-    top = height * (phone ? (arena ? 0.53 : 0.55) : 0.97) - WORLD.height * scale;
+    if (arena) {
+      const view = VIEWS[arena];
+      scale = Math.min(width / view.width, (height * 0.94) / view.height);
+      left = width / 2 - (view.x + view.width / 2) * scale;
+      top = height * 0.03 - view.y * scale;
+    } else {
+      const phone = width < 700;
+      const room = phone ? Math.min(height * 0.52, width * 0.92) : height * 0.92;
+      scale = Math.min(room / WORLD.height, width * (phone ? 0.98 : 0.62) / WORLD.width);
+      left = width * (phone ? 0.5 : 0.66) - (WORLD.width / 2) * scale;
+      // The world stands on the floor of the hall.
+      top = height * (phone ? 0.55 : 0.97) - WORLD.height * scale;
+    }
     pose(frame, left, top, 0, scale);
     if (surface) {
       const ratio = Math.min(window.devicePixelRatio || 1, 1.25);

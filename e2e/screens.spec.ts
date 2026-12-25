@@ -2,7 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import { SAMPLE } from '../src/data/sample';
 import type { Content, GameEvent } from '../src/game/types';
-import { coins, openGame, PLAYED, questButton, stat, TODAY } from './game';
+import { coins, openGame, PLAYED, questButton, settled, stat, TODAY } from './game';
 
 const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
 const upload = (page: Page, label: string, text: string) =>
@@ -186,6 +186,7 @@ test('no screen is wider than the display', async ({ page }) => {
   for (const name of ['Quests', 'Shop', 'Story', 'Settings']) {
     await go(page, name);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await settled(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
   }
 });
@@ -196,6 +197,8 @@ test('on a phone every button, link and field is at least 44 px wide and high', 
   for (const screen of ['today', 'quests', 'shop', 'story', 'settings']) {
     await page.evaluate((name) => { window.location.hash = `#${name}`; }, screen);
     await expect(page.getByRole('link', { name: new RegExp(`^${screen}$`, 'i') })).toHaveAttribute('aria-current', 'page');
+    // The windows open with a short animation; measure them when they stand still.
+    await settled(page);
     const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-page] :is(a, button, input, select, textarea)')]
       .filter((node) => node.checkVisibility() && !node.closest('.sr-only') && getComputedStyle(node).opacity !== '0')
       // A field inside a label is tapped through its label.

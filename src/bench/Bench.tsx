@@ -4,6 +4,8 @@ import { TopBar } from '../app/App';
 import { loadLook } from '../app/useArc';
 import { ARC_FROM_LEVEL, type ArcId } from '../game/levels';
 import { type Stat, STATS } from '../game/types';
+import { ROW_SCENE, sceneArea } from '../screens/area';
+import { Scene } from '../screens/Scene';
 import { Today } from '../screens/Today';
 import { Stage, type StageHandle } from '../stage/Stage';
 import { BENCH_DAY, benchGame } from './game';
@@ -175,7 +177,8 @@ function View() {
         if (!pack.turn || !turnLayer.current) return report(null);
         done = pack.turn(turnLayer.current, () => {}, options);
       } else {
-        const area = kind === 'questClear' ? document.querySelector('[data-panel]')?.getBoundingClientRect() : undefined;
+        const button = kind === 'questClear' ? document.querySelector('.quest .finish') : null;
+        const area = button ? sceneArea(button, ROW_SCENE) : undefined;
         done = screen!.play({ kind, pack, data: scene, reduced, label: 'Bench', area, freezeAt: options.freezeAt });
       }
       void done.then(() => { const result = meter(); if (freezeAt === null) report(result); });
@@ -191,7 +194,8 @@ function View() {
   const { events, state } = benchGame(play.setup.arc, play.setup.stat);
   return (
     <>
-      <div data-page data-look={pack.id}>
+      <div data-page data-look={pack.id} className="game">
+        <Scene pack={pack} still={play.setup.reduced} lead />
         <TopBar state={state} screen="Today" />
         <main>
           <Today

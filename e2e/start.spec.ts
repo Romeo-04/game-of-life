@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { coins, openGame, questButton, stat } from './game';
+import { coins, openGame, questButton, settled, stat } from './game';
 
 const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
 const width = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
@@ -33,7 +33,7 @@ test('an own game started from the sample begins at zero', async ({ page }) => {
   await go(page, 'Settings');
   await page.getByLabel('Your player name').fill('Mira Vale');
   await page.getByRole('button', { name: 'Start my game' }).click();
-  await expect(page.getByRole('heading', { name: 'Ink your next move' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quests', exact: true })).toBeVisible();
   await expect(page.getByText('Mira Vale', { exact: true })).toBeVisible();
   await expect(coins(page, 0)).toBeVisible();
   await expect(stat(page, 'INT')).toHaveAccessibleName('INT, Mind, level 1, 0 XP');
@@ -62,6 +62,8 @@ test('the longest name fits the display', async ({ page }) => {
   await page.getByRole('button', { name: 'Start my game' }).click();
   const name = page.getByText('W'.repeat(24), { exact: true });
   await expect(name).toBeVisible();
+  // A window that is still opening is smaller than it will be.
+  await settled(page);
   expect(await width(page)).toBe(0);
   const box = (await name.boundingBox())!;
   expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width);

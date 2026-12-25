@@ -41,10 +41,13 @@ export async function openGame(page: Page, events: GameEvent[] = PLAYED, time = 
     db.close();
   }, events);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Ink your next move' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quests', exact: true })).toBeVisible();
 }
 
 export const stat = (page: Page, name: Stat) => page.getByRole('group', { name: new RegExp(`^${name},`) });
 export const questButton = (page: Page, title: string) => page.getByRole('button', { name: `Finish ${title}` });
+/** Waits until every animation with an end has ended. The endless ones of a scene can keep running. */
+export const settled = (page: Page) => page.waitForFunction(() => document.getAnimations()
+  .every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
 /** Found by its role, so that a copy of the page in a moving scene does not count. */
 export const coins = (page: Page, count: number) => page.getByRole('img', { name: `${count} coins`, exact: true });

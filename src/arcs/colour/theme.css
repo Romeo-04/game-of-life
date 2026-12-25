@@ -4,7 +4,7 @@
 [data-arc='colour'] {
   --page: #faf3e3;
   --ink: #14192b;
-  --muted: #5a5d70;
+  --muted: #4f5263;
   --edge: #1a4fae;
   --edge-strong: #c8901f;
   --on-edge: #fffaf0;
@@ -15,29 +15,48 @@
 }
 
 /* The app was made for a dark page. Here it is bright. */
-[data-arc='colour'] { color-scheme: light; --line: #d9c9a0; --raised: #fffaf0; --glow: #f2d48a66; }
-[data-look='colour'] :is(h1, h2, h3) { font-style: italic; font-weight: 700; text-transform: none; letter-spacing: -0.015em; }
-/* A quest title is cut at three lines. Room for the tails of p and g, and for the lean of the first letter. */
-[data-look='colour'] :is(.quest h3, .side-quest h3) { line-height: 1.3; padding-left: 0.06em; margin-left: -0.06em; }
-[data-look='colour'] .hero h1 { rotate: 0deg; font-size: clamp(70px, 7.4vw, 118px); line-height: 0.96; letter-spacing: -0.035em; text-shadow: none; }
-[data-look='colour'] .hero h1 span { padding: 0 0.14em 0.1em 0; }
-[data-look='colour'] .hero h1 span:last-child { margin-left: 0.5em; margin-top: -0.1em; color: transparent; background: linear-gradient(96deg, #1a4fae 6%, #7b2f9e 34%, #c32458 62%, #b8620a 92%); background-clip: text; }
-[data-look='colour'] .hero-panel { clip-path: none; mask-image: linear-gradient(#000 80%, transparent); }
-[data-look='colour'] .hero-panel::after { background: linear-gradient(90deg, #faf3e3 4%, #faf3e3cc 20%, transparent 46%), linear-gradient(0deg, #faf3e3, transparent 30%); }
-[data-look='colour'] :is(.section-title h2, .screen-head h1, .welcome h1) { rotate: 0deg; }
-[data-look='colour'] .brand span { background: linear-gradient(120deg, #1a4fae, #c32458 55%, #e5a52a); clip-path: ellipse(34% 50% at 50% 50%); rotate: 28deg; }
-[data-look='colour'] .quest { filter: drop-shadow(0 0 1px #c8901f) drop-shadow(0 8px 12px #7a5a1a33); }
-[data-look='colour'] .quest-shell img { object-position: 50% 0; filter: grayscale(1) contrast(1.12) brightness(1.08); opacity: 0.85; }
-[data-look='colour'] .quest[data-done] img { filter: none; opacity: 1; }
-[data-look='colour'] .quest-shell::after { background: linear-gradient(0deg, #fffaf0 26%, #fffaf0ee 38%, transparent 68%); }
-[data-look='colour'] .quest-index { display: none; }
-[data-look='colour'] .quest-stat { top: 14px; right: auto; left: 50%; translate: -50% 0; rotate: 0deg; }
-[data-look='colour'] .finish { clip-path: none; border-radius: 3px; }
-[data-look='colour'] .reward { box-shadow: 0 10px 22px #7a5a1a2e; border-color: #c8901f; rotate: 0deg; }
-[data-look='colour'] .reward-price { text-shadow: none; }
-[data-look='colour'] .arc { background: #e9dcc0; }
-[data-look='colour'] .stat-level { font-style: italic; font-weight: 700; }
-[data-look='colour'] .meter i { background: linear-gradient(90deg, #1a4fae, #c32458 60%, #e5a52a); }
+[data-arc='colour'] {
+  color-scheme: light;
+  --line: #d9c9a0;
+  --raised: #fffaf0;
+  --glow: #f2d48a66;
+  /* Glass on a bright page: light wells, ink lines and no glow. */
+  --deep: #f3e9d2;
+  --glass: color-mix(in srgb, #fffaf0 86%, transparent);
+  --rule: color-mix(in srgb, var(--edge) 45%, transparent);
+  --edge-deep: #143f8c;
+  --shade: #fffaf0b8;
+  --hair: #14192b1f;
+  --well: #14192b26;
+  --ring: #14192b29;
+  --drop: #7a5a1a33;
+  --lift: transparent;
+  --scan: transparent;
+  --neon: #e5a52a59;
+  --halo: 0%;
+  /* Light words on a button: a faint sheen keeps them readable. */
+  --sheen: 12%;
+  /* The plate under the big title is paper, not shadow. */
+  --plate: color-mix(in srgb, var(--page) 75%, transparent);
+  --scene-filter: blur(5px) brightness(1.04) saturate(1.1);
+  --si-int: #0a64a0;
+  --si-str: #c8102e;
+  --si-cha: #8f5c00;
+  --si-wis: #0c6e43;
+  --gold: #8f5c00;
+  --danger: #c8102e;
+  --danger-strong: #8f0a1f;
+  --on-danger: #fffaf0;
+}
+[data-arc='colour'] .quest-form::backdrop { background: #14192b80; }
+[data-look='colour'] .boss { --neon: #c8102e40; }
+/* Titles in a leaning serif. Quest names stay upright, so they read fast. */
+[data-look='colour'] :is(.tagline, .screen-head h1, .message h1, .win-tab, .boss-view h2, .quest-form h2, .reward h3, .arc h3, .badge h3) { font-style: italic; font-weight: 700; text-transform: none; letter-spacing: -0.015em; }
+[data-look='colour'] :is(.total, .stat-level, .reward-price, .arc-number) { font-style: italic; font-weight: 700; }
+/* There is no dark shadow on paper, so words over the art are ringed with the page colour. */
+[data-look='colour'] :is(.tagline, .tagline span:last-child, .screen-head h1, .screen-head h1 span, .screen-head p) { text-shadow: 0 0 2px var(--page), 0 0 4px var(--page), 0 0 10px var(--page), 0 0 24px var(--page); }
+/* The blue words of a big title sit on the art, so they take the deep blue: it holds 3:1 on the tan parts of the picture. */
+[data-look='colour'] :is(.tagline span:last-child, .screen-head h1 span) { color: var(--edge-deep); }
 
 .colour-fill { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 .colour-gold { color: transparent; background: linear-gradient(105deg, transparent 42%, #fffdf0 49%, #fffdf0 51%, transparent 58%) 120% 0 / 260% 100% no-repeat, linear-gradient(168deg, #f6cf5e 8%, #b87a12 34%, #f4c64c 52%, #94600c 74%, #dca332 94%); background-clip: text; filter: drop-shadow(0 2px 0 #7a4c08) drop-shadow(0 6px 10px #7a5a1a55); }
@@ -58,7 +77,7 @@
 .colour-number { position: relative; height: clamp(250px, 31vw, 460px); font: italic 700 clamp(270px, 34vw, 500px) / 0.98 var(--font-display); letter-spacing: -0.05em; }
 .colour-old, .colour-new { position: absolute; left: -0.02em; top: -0.04em; padding: 0 0.16em 0.12em 0.04em; white-space: nowrap; }
 .colour-score { display: flex; gap: clamp(20px, 2.6vw, 42px); margin-top: 14px; }
-.colour-fact { font-size: 17px; font-weight: 500; letter-spacing: 0.05em; white-space: nowrap; color: #4c4f62; }
+.colour-fact { font-size: 18px; font-weight: 500; letter-spacing: 0.05em; white-space: nowrap; color: #4c4f62; }
 .colour-value { font: italic 700 clamp(32px, 3.2vw, 48px) / 1.2 var(--font-display); color: #14192b; }
 .colour-theatre { position: absolute; inset: 0; perspective: 1300px; z-index: 60; }
 .colour-door { position: absolute; top: 0; bottom: 0; width: 50.1%; display: flex; background: #050507; transform-origin: 0 50%; backface-visibility: visible; }
@@ -80,13 +99,10 @@
 .colour-word { width: max-content; padding: 0 0.16em 0.16em 0.04em; margin-bottom: -0.14em; color: transparent; background: linear-gradient(96deg, #1a4fae 4%, #7b2f9e 18%, #c32458 32%, #c9670a 46%, #1a4fae 60%, #7b2f9e 76%, #c32458 100%) 0 0 / 230% 100%; background-clip: text; }
 
 @media (max-width: 699px) {
-  [data-look='colour'] .hero h1 { font-size: 58px; }
-  [data-look='colour'] .hero-panel::after { background: linear-gradient(0deg, #faf3e3 14%, #faf3e3dd 32%, transparent 50%); }
-  [data-look='colour'] .quest-shell { --panel-clip: inset(0 round 50% 50% 3px 3px / 46% 46% 3px 3px); }
   .colour-copy { left: 6%; right: 6%; top: auto; bottom: 116px; width: auto; }
   .colour-number { height: 206px; font-size: 220px; }
   .colour-score { justify-content: space-between; gap: 8px; margin-top: 6px; }
-  .colour-fact { font-size: 15px; }
+  .colour-fact { font-size: 16px; }
   .colour-value { font-size: 31px; }
   .colour-title { margin: 12px 0 12px; font-size: 98px; }
   .colour-plane { width: 42vh; height: 60vh; margin: -30vh 0 0 -21vh; padding: 1vh; }

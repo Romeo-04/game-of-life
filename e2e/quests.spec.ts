@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openGame, PLAYED, questButton, stat, TODAY } from './game';
+import { openGame, PLAYED, questButton, settled, stat, TODAY } from './game';
 
 async function openQuests(page: Page): Promise<void> {
   await openGame(page);
@@ -136,9 +136,11 @@ test('the longest name fits the display', async ({ page }) => {
     { id: 'plan', localDate: TODAY, occurredAt: `${TODAY}T00:20:00.000Z`, type: 'day_planned', questIds: ['long'] },
   ]);
   const extra = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await settled(page);
   expect(await extra()).toBe(0);
   await page.getByRole('link', { name: 'Change quests' }).click();
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
+  await settled(page);
   expect(await extra()).toBe(0);
   await page.getByRole('button', { name: `Edit ${title}` }).click();
   expect(await page.getByRole('dialog').evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);

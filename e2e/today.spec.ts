@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { SAMPLE } from '../src/data/sample';
 import type { Quest } from '../src/game/types';
-import { coins, openGame, PLAYED, questButton, stat } from './game';
+import { coins, openGame, PLAYED, questButton, settled, stat } from './game';
 
 test('one tap finishes a quest and shows the level-up, Escape closes it', async ({ page }) => {
   await openGame(page);
@@ -81,7 +81,7 @@ test('the last part makes the boss fall, then the boss pays its XP', async ({ pa
   await expect(page.getByRole('dialog', { name: 'Level up. INT is now level 6. Total level 11.' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page.getByText('Boss / defeated')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Boss', exact: true }).getByText('Defeated', { exact: true })).toBeVisible();
   await expect(stat(page, 'INT')).toHaveAccessibleName('INT, Mind, level 6, 1035 XP');
   expect(errors).toEqual([]);
 });
@@ -216,6 +216,7 @@ test('with reduced motion the level-up is a still image', async ({ page }) => {
 
 test('nothing is wider than the screen', async ({ page }) => {
   await openGame(page);
+  await settled(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 

@@ -52,7 +52,7 @@ export function RewardsForm({ rewards, today, onSave, onClose }: Props) {
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="form-end">
           <button type="button" className="finish-small" onClick={() => dialog.current?.close()}>Cancel</button>
-          <button type="submit" className="finish"><span>Save rewards</span><span aria-hidden="true">↗</span></button>
+          <button type="submit" className="finish">Save rewards</button>
         </div>
       </form>
     </dialog>

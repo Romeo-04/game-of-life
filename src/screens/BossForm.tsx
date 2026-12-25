@@ -57,7 +57,7 @@ export function BossForm({ boss, done, onSave, onClose }: Props) {
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="form-end">
           <button type="button" className="finish-small" onClick={() => dialog.current?.close()}>Cancel</button>
-          <button type="submit" className="finish"><span>{boss ? 'Save changes' : 'Set boss'}</span><span aria-hidden="true">↗</span></button>
+          <button type="submit" className="finish">{boss ? 'Save changes' : 'Set boss'}</button>
         </div>
       </form>
     </dialog>

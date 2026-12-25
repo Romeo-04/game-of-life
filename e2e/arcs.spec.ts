@@ -60,7 +60,7 @@ for (const { name, arc, log } of LOOKS) {
       if (file) asked.add(file);
     });
     await page.reload();
-    await expect(page.locator('.hero img')).toBeVisible();
+    await expect(page.locator('.scene-art')).toBeVisible();
     expect(await look(page)).toBe(arc);
     await page.waitForLoadState('networkidle');
     const other = [...asked].filter((file) => !file.startsWith(`${arc}/`)).toSorted();
@@ -81,7 +81,7 @@ test('the quest that opens an arc plays only the awakening, then the look change
 for (const { name, log } of [{ name: 'Blue Edge', log: ALMOST_EDGE }, { name: 'Violet Hour', log: ALMOST_VIOLET }, { name: 'Red Page', log: ALMOST_RED }, { name: 'Full Colour', log: ALMOST_COLOUR }]) {
   test(`the awakening of ${name} starts from the page in its old look`, async ({ page }) => {
     await openGame(page, log);
-    const lettering = (root: string) => page.evaluate((from) => ['.hero h1', 'h2', '.quest h3', '.finish'].map((part) => {
+    const lettering = (root: string) => page.evaluate((from) => ['.tagline', 'h2', '.quest h3', '.finish'].map((part) => {
       const { color, backgroundColor, fontFamily, fontWeight, letterSpacing } = getComputedStyle(document.querySelector(`${from} ${part}`)!);
       return { part, color, backgroundColor, fontFamily, fontWeight, letterSpacing };
     }), root);
