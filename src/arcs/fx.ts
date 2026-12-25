@@ -278,6 +278,9 @@ export function live(layer: HTMLElement, signal: AbortSignal, draw: (time: numbe
   frame = requestAnimationFrame(tick);
 }
 
+/** True at the widths where src/styles.css moves .scene-lead to its phone place, at the right and higher up. */
+export const phoneLayout = (): boolean => window.matchMedia('(max-width: 760px)').matches;
+
 /** How far .scene-art in src/styles.css reaches past each side of the screen, in pixels. */
 const BLEED = 20;
 

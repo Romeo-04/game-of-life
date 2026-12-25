@@ -1,4 +1,4 @@
-import { live, paper, random } from '../fx';
+import { live, paper, phoneLayout, random } from '../fx';
 import { INK, phase, stroke } from './shared';
 
 /** The drawing never stops: hatching boils, a construction circle comes and goes, eraser dust drifts. */
@@ -6,7 +6,7 @@ export function ambient(layer: HTMLElement, signal: AbortSignal): void {
   const sheet = paper(layer);
   if (!sheet) return;
   const { ctx, width: w, height: h } = sheet;
-  const phone = w < 700;
+  const phone = phoneLayout();
   // Around the lead, where .scene-lead in src/styles.css stands: at the left on a computer, at the right on a phone.
   const tall = Math.min(h * 0.94, 980);
   const focus = phone ? { x: w * 0.68, y: h * 0.28 } : { x: Math.max(w * 0.01, w / 2 - 720) + tall * 0.35, y: h * 1.03 - tall * 0.6 };
