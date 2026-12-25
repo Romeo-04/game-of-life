@@ -1,5 +1,5 @@
 import type { Scene } from '../contract';
-import { onFrame, pageCopy, paper, preload, random, shader, shards } from '../fx';
+import { boxAround, onFrame, pageParts, paper, preload, random, shader, shards } from '../fx';
 import { mix, out, phase, spot } from '../kit';
 import { el, run } from '../run';
 import { chips, cracks, drawChips, drawCracks, PRINT } from './print';
@@ -57,8 +57,11 @@ export const levelUp: Scene = (stage, data, options) =>
     Object.assign(lead.style, { left: `${hit[0] * 100}%`, top: `${hit[1] * 100}%` });
     const glass = el('red-glass');
     root.append(lead, glass);
-    const pieces = shards(19, hit[0] * 100, hit[1] * 100, phone ? 5 : 7, 1).map((shard) => {
-      const node = pageCopy('red-piece');
+    const broken = shards(19, hit[0] * 100, hit[1] * 100, phone ? 5 : 7, 1);
+    // A piece moves with its clip, so it only ever shows the part of the screen inside its corners.
+    const copies = pageParts('red-piece', broken.map((shard) => boxAround(shard.points.map(([x, y]): [number, number] => [(x / 100) * w, (y / 100) * h]))));
+    const pieces = broken.map((shard, i) => {
+      const node = copies[i]!;
       node.style.clipPath = shard.clip;
       node.style.transformOrigin = `${shard.x}% ${shard.y}%`;
       glass.append(node);

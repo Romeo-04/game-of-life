@@ -71,6 +71,50 @@ export function pageCopy(className = ''): HTMLElement {
   return frame;
 }
 
+/** A part of the screen in CSS pixels. */
+export interface Box { left: number; top: number; right: number; bottom: number }
+
+export function boxAround(points: readonly (readonly [number, number])[]): Box {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+}
+
+/**
+ * A skipped window still draws its own box and shadow, but not its corner marks, which are content. Their
+ * glow reaches about 20 px past the border. This leaves room to spare.
+ */
+const WINDOW_REACH = 64;
+
+/**
+ * Copies of the screen for a scene that shows it in parts, one copy for each box. A copy keeps the size of
+ * every window, but skips the content of the windows that lie wholly outside its box, so that many copies
+ * cost the browser little more than one.
+ */
+export function pageParts(className: string, boxes: Box[]): HTMLElement[] {
+  // Measured before the first copy is in the page, so the page is laid out once for all of them.
+  const windows = [...(document.querySelector('[data-page]')?.querySelectorAll<HTMLElement>('.win') ?? [])].map((win) => ({
+    rect: win.getBoundingClientRect(),
+    height: getComputedStyle(win).height,
+    // A copy stands still, so a window that is still opening is not where its copy will be.
+    moving: win.getAnimations().length > 0,
+  }));
+  return boxes.map((box) => {
+    const frame = pageCopy(className);
+    const copies = frame.querySelectorAll<HTMLElement>('.win');
+    windows.forEach(({ rect, height, moving }, i) => {
+      const copy = copies[i];
+      if (!copy || moving || meets(rect, box, WINDOW_REACH)) return;
+      copy.style.height = height;
+      copy.style.contentVisibility = 'hidden';
+    });
+    return frame;
+  });
+}
+
+const meets = (rect: DOMRect, box: Box, reach: number): boolean =>
+  rect.left < box.right + reach && rect.right > box.left - reach && rect.top < box.bottom + reach && rect.bottom > box.top - reach;
+
 export interface Shard {
   /** Corners in percent of the stage. */
   points: [number, number][];
