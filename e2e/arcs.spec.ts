@@ -253,6 +253,34 @@ test('a scene ends when the player leaves the screen', async ({ page }) => {
   expect(left).toBe(0);
 });
 
+test('the arc effects fit the screen again after it turns', async ({ page }) => {
+  await openGame(page);
+  /** Every canvas of the effect has the shape of the screen, so its drawing lies where the art does. */
+  const fit = () => page.evaluate(() => {
+    const host = document.querySelector('.scene-ambient');
+    const canvases = [...(host?.querySelectorAll('canvas') ?? [])];
+    return !!host && canvases.length > 0 && canvases.every((canvas) => Math.abs(canvas.width / canvas.height - host.clientWidth / host.clientHeight) < 0.02);
+  });
+  await expect.poll(fit).toBe(true);
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: height, height: width });
+  await expect.poll(fit).toBe(true);
+});
+
+test('the arc effects keep running under a level-up and after it', async ({ page }) => {
+  await openGame(page);
+  await page.evaluate(() => { for (const canvas of document.querySelectorAll('.scene-ambient canvas')) canvas.setAttribute('data-first', ''); });
+  await questButton(page, 'Read 20 pages').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  // Nothing tells when an effect would start again, so wait longer than the scene waits for a new size.
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.waitForTimeout(600);
+  expect(await page.locator('.scene-ambient canvas').count()).toBeGreaterThan(0);
+  expect(await page.locator('.scene-ambient canvas:not([data-first])').count()).toBe(0);
+});
+
 for (const [label, arc] of [['Arc 1: First Draft', 'draft'], ['Arc 2: Blue Edge', 'edge'], ['Arc 3: Violet Hour', 'violet'], ['Arc 4: Red Page', 'red'], ['Arc 5: Full Colour', 'colour']] as const) {
   const name = label.slice(7);
   test(`${name} can be replayed from Full Colour`, async ({ page }) => {
