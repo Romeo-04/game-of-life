@@ -195,7 +195,7 @@ input[type='checkbox']:disabled:checked { background: var(--hair); }
 .status-arc { display: grid; gap: 8px; margin-top: 16px; padding-top: 12px; border-top: 1px dashed var(--rule); }
 .status-arc p { color: var(--muted); font-size: 16px; line-height: 1.2; }
 .status-arc b { color: var(--ink); font-weight: 700; }
-.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 0; padding: 0; list-style: none; }
+.stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0 0; }
 .stat { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-areas: 'icon name level' 'bar bar bar' 'xp xp xp'; align-items: center; column-gap: 8px; padding: 8px 12px; border: 1px solid color-mix(in srgb, var(--si, var(--edge)) 38%, transparent); background: linear-gradient(135deg, color-mix(in srgb, var(--si, var(--edge)) 16%, transparent), transparent 70%), var(--shade); }
 .stat-icon { grid-area: icon; color: var(--si, var(--edge)); font-size: 22px; filter: drop-shadow(0 0 6px color-mix(in srgb, var(--si, var(--edge)) var(--halo), transparent)); }
 .stat-name { grid-area: name; font: 700 16px/1 var(--font-body); letter-spacing: 1.5px; }

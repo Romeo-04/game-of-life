@@ -246,6 +246,13 @@ test('with reduced motion the level-up is a still image', async ({ page }) => {
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
+test('a screen reader finds the four stats as groups in one region', async ({ page }) => {
+  await openGame(page);
+  const stats = page.getByRole('region', { name: 'Stats' });
+  await expect(stats.getByRole('group')).toHaveCount(4);
+  await expect(stats.getByRole('group', { name: /^INT, / })).toBeVisible();
+});
+
 test('nothing is wider than the screen', async ({ page }) => {
   await openGame(page);
   await settled(page);

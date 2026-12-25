@@ -84,21 +84,21 @@ function Status({ state, name }: { state: GameState; name: string }) {
           <p>Arc {index + 1} · {arc.name}</p>
         </div>
       </div>
-      <ul className="stats" aria-label="Stats">
+      <section className="stats" aria-label="Stats">
         {STATS.map((stat) => {
           const xp = state.xp[stat];
           const { level, from, to } = levelProgress(xp);
           return (
-            <li key={stat} className="stat" data-stat={stat} role="group" aria-label={`${stat}, ${STAT_NAMES[stat]}, level ${level}, ${xp} XP`}>
+            <div key={stat} className="stat" data-stat={stat} role="group" aria-label={`${stat}, ${STAT_NAMES[stat]}, level ${level}, ${xp} XP`}>
               <Icon name={stat} className="stat-icon" />
               <p className="stat-name">{stat} <small>{STAT_NAMES[stat]}</small></p>
               <p className="stat-level"><small>Lv</small>{level}</p>
               <div className="meter"><i style={{ '--part': (xp - from) / (to - from) } as CSSProperties} /></div>
               <p className="stat-xp">{xp} / {to} XP</p>
-            </li>
+            </div>
           );
         })}
-      </ul>
+      </section>
       <div className="status-arc">
         <p>{next ? <>Next arc at level {next.from}: <b>{next.name}</b></> : <>The last arc: <b>{arc.name}</b></>}</p>
         <div className="meter"><i style={{ '--part': part } as CSSProperties} /></div>
