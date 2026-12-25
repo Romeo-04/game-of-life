@@ -278,16 +278,31 @@ export function live(layer: HTMLElement, signal: AbortSignal, draw: (time: numbe
   frame = requestAnimationFrame(tick);
 }
 
-/** Moves the hero art a little against the mouse. */
+/** How far .scene-art in src/styles.css reaches past each side of the screen, in pixels. */
+const BLEED = 20;
+
+/**
+ * Where the scene picture lies in an ambient layer that fills the screen, for a shader: the corner and
+ * the size of its box in 0..1 of the layer, and the part of the picture it keeps, like object-position.
+ */
+export function sceneBox(layer: HTMLElement): { u_from: [number, number]; u_box: [number, number]; u_spot: [number, number] } {
+  const w = layer.clientWidth || window.innerWidth;
+  const h = layer.clientHeight || window.innerHeight;
+  const [x, y] = (layer.parentElement?.style.getPropertyValue('--focus-hero') || '50% 0%').split(' ').map((v) => parseFloat(v) / 100);
+  return { u_from: [-BLEED / w, -BLEED / h], u_box: [1 + (2 * BLEED) / w, 1 + (2 * BLEED) / h], u_spot: [x ?? 0.5, y ?? 0] };
+}
+
+/** Puts the place of the mouse on .scene as --lean-x and --lean-y, for the parts of a scene that move against it. */
 export function lean(layer: HTMLElement, signal: AbortSignal): void {
   const hero = layer.parentElement;
   if (!hero) return;
-  hero.addEventListener('pointermove', (e) => {
+  // The scene lies behind the windows and gets no pointer of its own, so it listens to the whole window.
+  window.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     const r = hero.getBoundingClientRect();
     hero.style.setProperty('--lean-x', `${((e.clientX - r.left) / r.width - 0.5) * 10}px`);
     hero.style.setProperty('--lean-y', `${((e.clientY - r.top) / r.height - 0.5) * 7}px`);
-  }, { signal });
+  }, { signal, passive: true });
   signal.addEventListener('abort', () => {
     hero.style.removeProperty('--lean-x');
     hero.style.removeProperty('--lean-y');

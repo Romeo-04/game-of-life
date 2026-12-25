@@ -147,7 +147,7 @@ export const awaken: Scene = (stage, data, options) =>
 
     const drop = [0.5 * w, (phone ? 0.36 : 0.4) * h] as const;
     const gap = ([x, y]: [number, number]) => Math.hypot(x - drop[0], y - drop[1]);
-    const boxes = [...page.querySelectorAll('.topbar, .hero-panel, .player, .stat, .quest-shell, .side-quest, .finish, .reward, .arc, .meter, .finish-small')]
+    const boxes = [...page.querySelectorAll('.topbar, .win, .total, .stat, .quest, .finish, .reward, .arc, .meter, .finish-small')]
       .map((node) => node.getBoundingClientRect()).filter((b) => b.width > 0 && b.bottom > 0 && b.top < h).slice(0, 36)
       .map((b) => {
         const corners: [number, number][] = [[b.left, b.top], [b.right, b.top], [b.right, b.bottom], [b.left, b.bottom]];

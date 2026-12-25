@@ -105,7 +105,7 @@ export const awaken: Scene = (stage, data, options) =>
     root.append(...names, line, copy);
 
     // What stands on the page throws a shadow.
-    const blocks = [...page.querySelectorAll('h1 span, h2, .quest-shell, .side-quest, .stat, .player, .finish, nav a, .reward, .arc')]
+    const blocks = [...page.querySelectorAll('h1 span, .win, .quest, .stat, .total, .finish, nav a, .reward, .arc')]
       .map((node) => node.getBoundingClientRect()).filter((b) => b.width > 0 && b.bottom > 0 && b.top < h).slice(0, 40);
     const clock = { time: 0 };
     tl.to(clock, { time: 8, duration: 8, ease: 'none' })
