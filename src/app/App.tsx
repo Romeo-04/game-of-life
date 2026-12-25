@@ -74,11 +74,21 @@ export function App() {
   /** The arcs whose awakening played since the page opened, also when the device cannot save them. */
   const awake = useRef(new Set<string>());
   const lastTap = useRef(-SAME_TAP_MS);
+  /**
+   * When the last click happened, by the clock of the input. A busy page handles the second tap of a double tap
+   * late, so the time a handler runs is not the time of the tap.
+   */
+  const clickAt = useRef(0);
+  useEffect(() => {
+    const note = (e: MouseEvent) => { clickAt.current = e.timeStamp; };
+    window.addEventListener('click', note, { capture: true });
+    return () => window.removeEventListener('click', note, { capture: true });
+  }, []);
   /** For buttons that stay in place and then mean something new (the next boss part, the next reward), and for the list behind a form that just closed. */
   const once = (run: () => void) => {
-    const now = performance.now();
-    if (now - lastTap.current > SAME_TAP_MS) run();
-    lastTap.current = now;
+    const at = clickAt.current;
+    if (at - lastTap.current > SAME_TAP_MS) run();
+    lastTap.current = at;
   };
 
   /** Shows what an action gave: a scene and a short text with Undo. */
@@ -152,7 +162,7 @@ export function App() {
     // A new daily quest takes a free place on Today.
     if (!draft.id && cadence === 'daily' && !after.plan.includes(id) && after.plan.length < PLAN_SIZE) choose([...after.plan, id]);
     // The second tap of a double tap lands on the list behind the form.
-    lastTap.current = performance.now();
+    lastTap.current = clickAt.current;
     return null;
   };
   const keepBoss = (draft: BossDraft): string | null => {
@@ -160,21 +170,21 @@ export function App() {
     if (!outcome.ok) return outcome.reason;
     const { event } = outcome;
     if (event.type === 'boss_set') tell(`${draft.id ? 'Boss changed' : 'New boss'}: ${event.boss.title}.`, event.id);
-    lastTap.current = performance.now();
+    lastTap.current = clickAt.current;
     return null;
   };
   const keepRewards = (drafts: RewardDraft[]): string | null => {
     const outcome = game.act((x, c) => saveRewards(x, drafts, !hasOwnRewards(game.events), c));
     if (!outcome.ok) return outcome.reason;
     tell('Rewards saved.', outcome.event.id);
-    lastTap.current = performance.now();
+    lastTap.current = clickAt.current;
     return null;
   };
   const keepBadges = (drafts: BadgeDraft[]): string | null => {
     const outcome = game.act((x, c) => saveBadges(x, drafts, c));
     if (!outcome.ok) return outcome.reason;
     tell('Badges saved.', outcome.event.id);
-    lastTap.current = performance.now();
+    lastTap.current = clickAt.current;
     return null;
   };
   const takeBack = (id: string) => {

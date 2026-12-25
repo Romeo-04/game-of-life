@@ -24,9 +24,9 @@ export const PLAYED: GameEvent[] = [
   { ...at('spent', '2027-03-09'), type: 'reward_bought', reward: { id: 'old', name: 'Old treat', price: 455 } },
 ];
 
-/** Opens the game with these events already saved on the device. */
-export async function openGame(page: Page, events: GameEvent[] = PLAYED, time = `${TODAY}T10:00:00+09:00`): Promise<void> {
-  await page.clock.install({ time: new Date(time) });
+/** Opens the game with these events already saved on the device. With no time, the page keeps the real clock. */
+export async function openGame(page: Page, events: GameEvent[] = PLAYED, time: string | null = `${TODAY}T10:00:00+09:00`): Promise<void> {
+  if (time !== null) await page.clock.install({ time: new Date(time) });
   await page.goto('./');
   await expect(page.getByRole('button', { name: 'Play with the sample' })).toBeVisible();
   await page.evaluate(async (list) => {
