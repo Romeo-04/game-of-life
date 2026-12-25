@@ -34,7 +34,7 @@ export function usePanels(still: boolean, key: string): void {
       // A panel that is still coming in stops there, so the lean does not fight the deal for its transform.
       if (gsap.isTweening(target)) {
         gsap.killTweensOf(target);
-        gsap.set(target, { clearProps: 'transform,opacity' });
+        gsap.set(target, { clearProps: 'transform,opacity,transition' });
       }
       const box = target.getBoundingClientRect();
       const x = (e.clientX - box.left) / box.width - 0.5;
@@ -58,10 +58,11 @@ export function usePanels(still: boolean, key: string): void {
     last.current = key;
     const panels = [...document.querySelectorAll(DEALT)].filter(onPage);
     if (panels.length === 0) return;
-    // The windows open first, then their lines come in from the side, one after the other.
+    // The windows open first, then their lines come in from the side, one after the other. The transition a
+    // panel has for the lean would trail each step of the deal, so it is off until the panel stands.
     const tween = gsap.fromTo(panels,
-      { opacity: 0, x: 26 },
-      { opacity: 1, x: 0, delay: 0.22, duration: 0.42, stagger: 0.035, ease: 'power3.out', clearProps: 'transform,opacity' });
+      { opacity: 0, x: 26, transition: 'none' },
+      { opacity: 1, x: 0, delay: 0.22, duration: 0.42, stagger: 0.035, ease: 'power3.out', clearProps: 'transform,opacity,transition' });
     return () => void tween.progress(1).kill();
   }, [still, key]);
 }

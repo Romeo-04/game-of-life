@@ -23,7 +23,30 @@ test('the panels of a new screen come in one after the other, then stand still',
   await page.getByRole('navigation').getByRole('link', { name: 'Shop' }).click();
   await expect.poll(() => inline(page, '[data-page] .reward')).not.toBe('');
   await expect.poll(() => inline(page, '[data-page] .reward'), { timeout: 3000 }).toBe('');
-  expect(await page.locator('[data-page] .reward').first().evaluate((node: HTMLElement) => node.style.opacity)).toBe('');
+  // Its own transition is back too, so the lean still eases.
+  expect(await page.locator('[data-page] .reward').first().evaluate((node: HTMLElement) => [node.style.opacity, node.style.transition])).toEqual(['', '']);
+});
+
+test('a panel coming in stands where the deal puts it, with no transition behind', async ({ page }) => {
+  await openGame(page);
+  for (const [name, panel] of [['Shop', '.reward'], ['Story', '.arc'], ['Today', '.quest']] as const) {
+    await page.getByRole('navigation').getByRole('link', { name }).click();
+    // At each frame of the deal, how far a panel stands from the place its own transform names.
+    const lag = await page.evaluate((selector) => new Promise<number>((resolve) => {
+      let most = 0;
+      const end = performance.now() + 1200;
+      const look = () => {
+        for (const node of document.querySelectorAll<HTMLElement>(`[data-page] ${selector}`)) {
+          if (!node.style.transform) continue;
+          most = Math.max(most, Math.abs(new DOMMatrix(node.style.transform).m41 - new DOMMatrix(getComputedStyle(node).transform).m41));
+        }
+        if (performance.now() < end) requestAnimationFrame(look);
+        else resolve(most);
+      };
+      requestAnimationFrame(look);
+    }), panel);
+    expect(lag, name).toBeLessThan(0.5);
+  }
 });
 
 test('with reduced motion the panels do not move', async ({ page }) => {
