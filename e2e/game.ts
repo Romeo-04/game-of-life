@@ -46,8 +46,11 @@ export async function openGame(page: Page, events: GameEvent[] = PLAYED, time: s
 
 export const stat = (page: Page, name: Stat) => page.getByRole('group', { name: new RegExp(`^${name},`) });
 export const questButton = (page: Page, title: string) => page.getByRole('button', { name: `Finish ${title}` });
-/** Waits until every animation with an end has ended. The endless ones of a scene can keep running. */
-export const settled = (page: Page) => page.waitForFunction(() => document.getAnimations()
+/**
+ * Waits until every animation with an end has ended. The endless ones of a scene can keep running. A script moves
+ * the page turn, so the browser does not list it: it runs while its layer holds the copies of the old page.
+ */
+export const settled = (page: Page) => page.waitForFunction(() => !document.querySelector('.turn > *') && document.getAnimations()
   .every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
 /** Found by its role, so that a copy of the page in a moving scene does not count. */
 export const coins = (page: Page, count: number) => page.getByRole('img', { name: `${count} coins`, exact: true });
