@@ -1,6 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { GameEvent } from '../src/game/types';
-import { openGame, PLAYED, questButton, stat } from './game';
+import { openGame, PLAYED, questButton, settled, stat } from './game';
 
 /** The player of the other tests, but 10 XP before total level 8, where Blue Edge starts. */
 const ALMOST_EDGE = PLAYED.map((e) => (e.type === 'quest_done' && e.id === 'wis' ? { ...e, quest: { ...e.quest, xp: 90 } } : e));
@@ -60,7 +60,7 @@ for (const { name, arc, log } of LOOKS) {
       if (file) asked.add(file);
     });
     await page.reload();
-    await expect(page.locator('.hero img')).toBeVisible();
+    await expect(page.locator('.scene-art')).toBeVisible();
     expect(await look(page)).toBe(arc);
     await page.waitForLoadState('networkidle');
     const other = [...asked].filter((file) => !file.startsWith(`${arc}/`)).toSorted();
@@ -81,7 +81,7 @@ test('the quest that opens an arc plays only the awakening, then the look change
 for (const { name, log } of [{ name: 'Blue Edge', log: ALMOST_EDGE }, { name: 'Violet Hour', log: ALMOST_VIOLET }, { name: 'Red Page', log: ALMOST_RED }, { name: 'Full Colour', log: ALMOST_COLOUR }]) {
   test(`the awakening of ${name} starts from the page in its old look`, async ({ page }) => {
     await openGame(page, log);
-    const lettering = (root: string) => page.evaluate((from) => ['.hero h1', 'h2', '.quest h3', '.finish'].map((part) => {
+    const lettering = (root: string) => page.evaluate((from) => ['.tagline', 'h2', '.quest h3', '.finish'].map((part) => {
       const { color, backgroundColor, fontFamily, fontWeight, letterSpacing } = getComputedStyle(document.querySelector(`${from} ${part}`)!);
       return { part, color, backgroundColor, fontFamily, fontWeight, letterSpacing };
     }), root);
@@ -251,6 +251,61 @@ test('a scene ends when the player leaves the screen', async ({ page }) => {
     return scene.childElementCount;
   });
   expect(left).toBe(0);
+});
+
+test('the arc effects fit the screen again after it turns', async ({ page }) => {
+  await openGame(page);
+  /** Every canvas of the effect has the shape of the screen, so its drawing lies where the art does. */
+  const fit = () => page.evaluate(() => {
+    const host = document.querySelector('.scene-ambient');
+    const canvases = [...(host?.querySelectorAll('canvas') ?? [])];
+    return !!host && canvases.length > 0 && canvases.every((canvas) => Math.abs(canvas.width / canvas.height - host.clientWidth / host.clientHeight) < 0.02);
+  });
+  await expect.poll(fit).toBe(true);
+  const { width, height } = page.viewportSize()!;
+  await page.setViewportSize({ width: height, height: width });
+  await expect.poll(fit).toBe(true);
+});
+
+test('the arc effects keep running under a level-up and after it', async ({ page }) => {
+  await openGame(page);
+  await page.evaluate(() => { for (const canvas of document.querySelectorAll('.scene-ambient canvas')) canvas.setAttribute('data-first', ''); });
+  await questButton(page, 'Read 20 pages').click();
+  await expect(page.getByRole('dialog')).toBeVisible();
+  // Nothing tells when an effect would start again, so wait longer than the scene waits for a new size.
+  await page.waitForTimeout(600);
+  await page.keyboard.press('Escape');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await page.waitForTimeout(600);
+  expect(await page.locator('.scene-ambient canvas').count()).toBeGreaterThan(0);
+  expect(await page.locator('.scene-ambient canvas:not([data-first])').count()).toBe(0);
+});
+
+test('a piece of the level-up draws only the windows it shows, and every window keeps its place', async ({ page }) => {
+  await openGame(page);
+  await settled(page);
+  await questButton(page, 'Read 20 pages').click();
+  await expect(page.locator('.edge-scene .fx-page').first()).toBeAttached();
+  const windows = await page.evaluate(() => {
+    const live = [...document.querySelector('[data-page]')!.querySelectorAll<HTMLElement>('.win')];
+    const place = (win: HTMLElement) => [win.offsetLeft, win.offsetTop, win.offsetWidth, win.offsetHeight].join();
+    return [...document.querySelectorAll<HTMLElement>('.edge-scene .fx-page')].flatMap((piece) => {
+      const corners = [...piece.style.clipPath.matchAll(/(-?[\d.]+)px (-?[\d.]+)px/g)].map((m) => [Number(m[1]), Number(m[2])] as const);
+      const xs = corners.map((c) => c[0]);
+      const ys = corners.map((c) => c[1]);
+      return [...piece.querySelectorAll<HTMLElement>('.win')].map((win, i) => {
+        const shown = live[i]!.getBoundingClientRect();
+        return {
+          skipped: win.style.contentVisibility === 'hidden',
+          inside: shown.left < Math.max(...xs) && shown.right > Math.min(...xs) && shown.top < Math.max(...ys) && shown.bottom > Math.min(...ys),
+          moved: place(win) !== place(live[i]!),
+        };
+      });
+    });
+  });
+  expect(windows.filter((win) => win.moved)).toEqual([]);
+  expect(windows.filter((win) => win.skipped && win.inside)).toEqual([]);
+  expect(windows.filter((win) => win.skipped).length).toBeGreaterThan(0);
 });
 
 for (const [label, arc] of [['Arc 1: First Draft', 'draft'], ['Arc 2: Blue Edge', 'edge'], ['Arc 3: Violet Hour', 'violet'], ['Arc 4: Red Page', 'red'], ['Arc 5: Full Colour', 'colour']] as const) {

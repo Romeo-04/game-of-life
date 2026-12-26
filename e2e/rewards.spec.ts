@@ -1,11 +1,10 @@
 import { expect, type Page, test } from '@playwright/test';
 import type { GameEvent, Reward } from '../src/game/types';
-import { coins, openGame, PLAYED } from './game';
+import { coins, go, openGame, PLAYED, settled } from './game';
 
 const form = (page: Page) => page.getByRole('dialog', { name: 'Rewards' });
 const line = (page: Page, n: number) => form(page).getByLabel(`Reward ${n}`, { exact: true });
 const price = (page: Page, n: number) => form(page).getByLabel(`Price ${n}`, { exact: true });
-const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
 const buy = (page: Page, name: string, cost: number) => page.getByRole('button', { name: `Buy ${name} for ${cost} coins` });
 const OWN: Reward[] = [{ id: 'walk', name: 'Long walk', price: 30 }, { id: 'book', name: 'New book', price: 300 }];
 const OWN_GAME: GameEvent[] = [...PLAYED, { id: 'own', localDate: '2027-03-09', occurredAt: '2027-03-09T03:00:00.000Z', type: 'rewards_set', rewards: OWN }];
@@ -87,6 +86,7 @@ test('ten long rewards fit the form and the shop', async ({ page }) => {
   await openGame(page, [...PLAYED, { ...OWN_GAME.at(-1)!, type: 'rewards_set', rewards: long } as GameEvent], '2027-04-01T10:00:00+09:00');
   await go(page, 'Shop');
   const extra = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await settled(page);
   expect(await extra()).toBe(0);
   await page.getByRole('button', { name: 'Change rewards' }).click();
   await expect(line(page, 10)).toHaveValue(long[9]!.name);

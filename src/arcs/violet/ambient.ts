@@ -1,4 +1,4 @@
-import { lean, live, paper, random, shader } from '../fx';
+import { live, paper, phoneLayout, random, shader } from '../fx';
 import { clamp, out } from '../kit';
 import { eyes, SMOKE } from './smoke';
 
@@ -19,13 +19,14 @@ void main() {
 
 /** Smoke crawls over the hero, embers rise in it, and sometimes something looks back. */
 export function ambient(layer: HTMLElement, signal: AbortSignal): void {
-  lean(layer, signal);
   const smoke = shader(layer, BODY, [], 'violet-fill', 0.4);
   signal.addEventListener('abort', () => smoke.dispose());
   const sheet = paper(layer);
   const r = random(17);
   const embers = Array.from({ length: 34 }, () => ({ x: r(), y: r(), size: r(0.7, 2.4), speed: r(0.02, 0.07), sway: r(0, 6) }));
-  const places = Array.from({ length: 9 }, () => ({ x: r(0.36, 0.66), y: r(0.1, 0.72), size: r(11, 26), tilt: r(-0.2, 0.2) }));
+  // The eyes open where no window covers the scene: beside the lead on a computer, over it on a phone.
+  const phone = phoneLayout();
+  const places = Array.from({ length: 9 }, () => ({ x: phone ? r(0.08, 0.9) : r(0.03, 0.33), y: phone ? r(0.09, 0.2) : r(0.1, 0.55), size: r(11, 26), tilt: r(-0.2, 0.2) }));
   live(layer, signal, (time) => {
     smoke.draw(time);
     if (!sheet) return;

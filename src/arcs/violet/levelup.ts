@@ -1,5 +1,5 @@
 import type { Scene } from '../contract';
-import { onFrame, pageCopy, paper, preload, random, shader } from '../fx';
+import { onFrame, pageParts, paper, preload, random, shader } from '../fx';
 import { clamp, mix, out, phase, smooth, spot } from '../kit';
 import { el, run } from '../run';
 import { asset, condense, image, letters, score } from './shared';
@@ -45,12 +45,14 @@ export const levelUp: Scene = (stage, data, options) =>
     const phone = w < 700;
     const count = phone ? 8 : 12;
     const r = random(31);
-    const strips = Array.from({ length: count }, (_, i) => {
-      // Each strip cuts its own part out of a page copy. Strips of the full size drop frames.
-      const left = Math.floor((i * w) / count);
+    // Each strip cuts its own part out of a page copy. Strips of the full size drop frames.
+    const wide = Math.ceil(w / count) + 1;
+    const lefts = Array.from({ length: count }, (_, i) => Math.floor((i * w) / count));
+    const copies = pageParts('', lefts.map((left) => ({ left, top: 0, right: left + wide, bottom: h })));
+    const strips = lefts.map((left, i) => {
       const page = el('violet-strip');
-      Object.assign(page.style, { left: `${left}px`, width: `${Math.ceil(w / count) + 1}px` });
-      const copy = pageCopy();
+      Object.assign(page.style, { left: `${left}px`, width: `${wide}px` });
+      const copy = copies[i]!;
       Object.assign(copy.style, { left: `${-left}px`, width: `${w}px` });
       page.append(copy);
       root.append(page);

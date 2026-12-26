@@ -11,11 +11,10 @@
   --edge-strong: #14a8ff;
   --on-edge: #08090c;
   --panel-clip: polygon(8% 0, 100% 4%, 93% 100%, 0 96%);
-  --panel-clip-2: polygon(4% 5%, 100% 0, 95% 95%, 0 100%);
-  --panel-clip-3: polygon(5% 0, 100% 3%, 95% 100%, 0 96%);
   --font-display: Bangers, Impact, 'Arial Narrow', sans-serif;
   --font-body: 'Barlow Condensed', 'Arial Narrow', Arial, sans-serif;
   --font-mono: 'Space Mono', Consolas, monospace;
+  --edge-deep: #14a8ff;
 }
 
 /* Shared */
@@ -46,9 +45,9 @@
 .edge-cut-top { clip-path: polygon(-20% -20%, 120% -20%, 120% 24%, -20% 88%); }
 .edge-cut-bottom { clip-path: polygon(120% 24%, 120% 120%, -20% 120%, -20% 88%); }
 .edge-score { display: flex; gap: clamp(18px, 3vw, 44px); margin-top: 40px; }
-.edge-score-item { font: 13px var(--font-mono); color: #d5e6f2; white-space: nowrap; }
+.edge-score-item { font: 14px var(--font-mono); color: #d5e6f2; white-space: nowrap; }
 .edge-score-value { font: clamp(34px, 4vw, 52px) / 1.1 var(--font-display); color: #70d6ff; }
-.edge-line { position: absolute; inset: 68% 6% auto; text-align: center; font: clamp(17px, 2.2vw, 30px) var(--font-mono); color: #f0f0ec; }
+.edge-line { position: absolute; inset: 68% 6% auto; text-align: center; font: clamp(18px, 2.2vw, 30px) var(--font-mono); color: #f0f0ec; }
 .edge-name { position: absolute; left: 7%; bottom: 15%; font: clamp(110px, 17vw, 250px) / 0.9 var(--font-display); letter-spacing: 4px; color: #f0f0ec; text-shadow: 6px 6px 0 #0a55c8; opacity: 0; }
 .edge-name:nth-of-type(even) { left: auto; right: 7%; }
 

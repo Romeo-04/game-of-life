@@ -24,9 +24,9 @@ export const PLAYED: GameEvent[] = [
   { ...at('spent', '2027-03-09'), type: 'reward_bought', reward: { id: 'old', name: 'Old treat', price: 455 } },
 ];
 
-/** Opens the game with these events already saved on the device. */
-export async function openGame(page: Page, events: GameEvent[] = PLAYED, time = `${TODAY}T10:00:00+09:00`): Promise<void> {
-  await page.clock.install({ time: new Date(time) });
+/** Opens the game with these events already saved on the device. With no time, the page keeps the real clock. */
+export async function openGame(page: Page, events: GameEvent[] = PLAYED, time: string | null = `${TODAY}T10:00:00+09:00`): Promise<void> {
+  if (time !== null) await page.clock.install({ time: new Date(time) });
   await page.goto('./');
   await expect(page.getByRole('button', { name: 'Play with the sample' })).toBeVisible();
   await page.evaluate(async (list) => {
@@ -41,10 +41,26 @@ export async function openGame(page: Page, events: GameEvent[] = PLAYED, time = 
     db.close();
   }, events);
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Ink your next move' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Quests', exact: true })).toBeVisible();
+}
+
+/**
+ * Opens a screen from the menu. The page handles the new address after the click has returned, so this waits until
+ * the menu marks the screen as open. By then the page turn has begun, and `settled` waits for its end.
+ */
+export async function go(page: Page, name: string): Promise<void> {
+  const link = page.getByRole('navigation').getByRole('link', { name });
+  await link.click();
+  await expect(link).toHaveAttribute('aria-current', 'page');
 }
 
 export const stat = (page: Page, name: Stat) => page.getByRole('group', { name: new RegExp(`^${name},`) });
 export const questButton = (page: Page, title: string) => page.getByRole('button', { name: `Finish ${title}` });
+/**
+ * Waits until every animation with an end has ended. The endless ones of a scene can keep running. A script moves
+ * the page turn, so the browser does not list it: it runs while its layer holds the copies of the old page.
+ */
+export const settled = (page: Page) => page.waitForFunction(() => !document.querySelector('.turn > *') && document.getAnimations()
+  .every((a) => a.playState !== 'running' || a.effect?.getComputedTiming().iterations === Infinity));
 /** Found by its role, so that a copy of the page in a moving scene does not count. */
 export const coins = (page: Page, count: number) => page.getByRole('img', { name: `${count} coins`, exact: true });

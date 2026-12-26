@@ -54,7 +54,7 @@ export function QuestForm({ quest, onSave, onClose }: Props) {
         <Switch label="XP and coins" visible options={sizesFor(draft.cadence, quest)} value={draft.xp} name={(xp) => `+${xp}`} onChange={(xp) => change({ xp })} />
         <div className="form-end">
           <button type="button" className="finish-small" onClick={() => dialog.current?.close()}>Cancel</button>
-          <button type="submit" className="finish"><span>{quest ? 'Save changes' : 'Add quest'}</span><span aria-hidden="true">↗</span></button>
+          <button type="submit" className="finish">{quest ? 'Save changes' : 'Add quest'}</button>
         </div>
       </form>
     </dialog>

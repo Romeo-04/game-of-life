@@ -1,12 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
 import { SAMPLE } from '../src/data/sample';
 import type { GameEvent } from '../src/game/types';
-import { coins, openGame, PLAYED, stat, TODAY } from './game';
+import { coins, go, openGame, PLAYED, settled, stat, TODAY } from './game';
 
 const form = (page: Page, name = 'New boss') => page.getByRole('dialog', { name });
 const part = (page: Page, n: number, name = 'New boss') => form(page, name).getByLabel(`Part ${n}`, { exact: true });
 const section = (page: Page) => page.getByRole('region', { name: 'Boss', exact: true });
-const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
 const hits = (...parts: number[]) => parts.map((n): GameEvent => ({
   id: `hit-${n}`, localDate: '2027-03-09', occurredAt: '2027-03-09T02:00:00.000Z', type: 'boss_part_done', boss: SAMPLE.boss!, part: n,
 }));
@@ -51,7 +50,7 @@ test('a short boss falls after its last part and pays its XP', async ({ page }) 
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog', { name: /^Level up\. STR/ })).toBeVisible();
   await page.keyboard.press('Escape');
-  await expect(page.getByText('Boss / defeated')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Boss', exact: true }).getByText('Defeated', { exact: true })).toBeVisible();
   await expect(stat(page, 'STR')).toHaveAccessibleName(/980 XP$/);
 });
 
@@ -95,11 +94,13 @@ test('the longest boss fits the display', async ({ page }) => {
   const parts = ['A', 'B', 'C', 'D', 'E'].map((c) => c + 'W'.repeat(19));
   await openGame(page, [...PLAYED.slice(0, 1), { id: 'long', localDate: TODAY, occurredAt: `${TODAY}T00:10:00.000Z`, type: 'boss_set', boss: { id: 'long', title, stat: 'INT', xp: 1000, parts } }]);
   const extra = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+  await settled(page);
   expect(await extra()).toBe(0);
-  // The whole text of the boss is inside its hall.
-  expect(await page.locator('.arena').evaluate((hall) => hall.querySelector('.arena-copy')!.getBoundingClientRect().top >= hall.getBoundingClientRect().top)).toBe(true);
+  // The whole name of the boss is inside its view.
+  expect(await page.locator('.boss-view').evaluate((view) => view.querySelector('h2')!.getBoundingClientRect().top >= view.getBoundingClientRect().top)).toBe(true);
   await go(page, 'Quests');
   await expect(section(page)).toContainText(title);
+  await settled(page);
   expect(await extra()).toBe(0);
   await page.getByRole('button', { name: `Edit ${title}` }).click();
   expect(await form(page, 'Edit boss').evaluate((d) => d.scrollWidth - d.clientWidth)).toBe(0);

@@ -63,7 +63,7 @@ export function BadgesForm({ badges, earned, onSave, onClose }: Props) {
         {problem && <p className="problem" role="alert">{problem}</p>}
         <div className="form-end">
           <button type="button" className="finish-small" onClick={() => dialog.current?.close()}>Cancel</button>
-          <button type="submit" className="finish"><span>Save badges</span><span aria-hidden="true">↗</span></button>
+          <button type="submit" className="finish">Save badges</button>
         </div>
       </form>
     </dialog>

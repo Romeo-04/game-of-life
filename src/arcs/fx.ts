@@ -71,6 +71,50 @@ export function pageCopy(className = ''): HTMLElement {
   return frame;
 }
 
+/** A part of the screen in CSS pixels. */
+export interface Box { left: number; top: number; right: number; bottom: number }
+
+export function boxAround(points: readonly (readonly [number, number])[]): Box {
+  const xs = points.map((p) => p[0]);
+  const ys = points.map((p) => p[1]);
+  return { left: Math.min(...xs), top: Math.min(...ys), right: Math.max(...xs), bottom: Math.max(...ys) };
+}
+
+/**
+ * A skipped window still draws its own box and shadow, but not its corner marks, which are content. Their
+ * glow reaches about 20 px past the border. This leaves room to spare.
+ */
+const WINDOW_REACH = 64;
+
+/**
+ * Copies of the screen for a scene that shows it in parts, one copy for each box. A copy keeps the size of
+ * every window, but skips the content of the windows that lie wholly outside its box, so that many copies
+ * cost the browser little more than one.
+ */
+export function pageParts(className: string, boxes: Box[]): HTMLElement[] {
+  // Measured before the first copy is in the page, so the page is laid out once for all of them.
+  const windows = [...(document.querySelector('[data-page]')?.querySelectorAll<HTMLElement>('.win') ?? [])].map((win) => ({
+    rect: win.getBoundingClientRect(),
+    height: getComputedStyle(win).height,
+    // A copy stands still, so a window that is still opening is not where its copy will be.
+    moving: win.getAnimations().length > 0,
+  }));
+  return boxes.map((box) => {
+    const frame = pageCopy(className);
+    const copies = frame.querySelectorAll<HTMLElement>('.win');
+    windows.forEach(({ rect, height, moving }, i) => {
+      const copy = copies[i];
+      if (!copy || moving || meets(rect, box, WINDOW_REACH)) return;
+      copy.style.height = height;
+      copy.style.contentVisibility = 'hidden';
+    });
+    return frame;
+  });
+}
+
+const meets = (rect: DOMRect, box: Box, reach: number): boolean =>
+  rect.left < box.right + reach && rect.right > box.left - reach && rect.top < box.bottom + reach && rect.bottom > box.top - reach;
+
 export interface Shard {
   /** Corners in percent of the stage. */
   points: [number, number][];
@@ -278,20 +322,37 @@ export function live(layer: HTMLElement, signal: AbortSignal, draw: (time: numbe
   frame = requestAnimationFrame(tick);
 }
 
-/** Moves the hero art a little against the mouse. */
+/** True at the widths where src/styles.css moves .scene-lead to its phone place, at the right and higher up. */
+export const phoneLayout = (): boolean => window.matchMedia('(max-width: 760px)').matches;
+
+/** How far .scene-art in src/styles.css reaches past each side of the screen, in pixels. */
+const BLEED = 20;
+
+/**
+ * Where the scene picture lies in an ambient layer that fills the screen, for a shader: the corner and
+ * the size of its box in 0..1 of the layer, and the part of the picture it keeps, like object-position.
+ */
+export function sceneBox(layer: HTMLElement): { u_from: [number, number]; u_box: [number, number]; u_spot: [number, number] } {
+  const w = layer.clientWidth || window.innerWidth;
+  const h = layer.clientHeight || window.innerHeight;
+  const [x, y] = (layer.parentElement?.style.getPropertyValue('--focus-hero') || '50% 0%').split(' ').map((v) => parseFloat(v) / 100);
+  return { u_from: [-BLEED / w, -BLEED / h], u_box: [1 + (2 * BLEED) / w, 1 + (2 * BLEED) / h], u_spot: [x ?? 0.5, y ?? 0] };
+}
+
+/** Puts the place of the mouse on .scene as --lean-x and --lean-y, for the parts of a scene that move against it. */
 export function lean(layer: HTMLElement, signal: AbortSignal): void {
   const hero = layer.parentElement;
   if (!hero) return;
-  hero.addEventListener('pointermove', (e) => {
+  // The scene lies behind the windows and gets no pointer of its own, so it listens to the whole window.
+  window.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'touch') return;
     const r = hero.getBoundingClientRect();
     hero.style.setProperty('--lean-x', `${((e.clientX - r.left) / r.width - 0.5) * 10}px`);
     hero.style.setProperty('--lean-y', `${((e.clientY - r.top) / r.height - 0.5) * 7}px`);
-  }, { signal });
+  }, { signal, passive: true });
   signal.addEventListener('abort', () => {
     hero.style.removeProperty('--lean-x');
     hero.style.removeProperty('--lean-y');
-    layer.replaceChildren();
   });
 }
 

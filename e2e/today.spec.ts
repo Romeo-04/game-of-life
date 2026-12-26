@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { SAMPLE } from '../src/data/sample';
 import type { Quest } from '../src/game/types';
-import { coins, openGame, PLAYED, questButton, stat } from './game';
+import { coins, openGame, PLAYED, questButton, settled, stat } from './game';
 
 test('one tap finishes a quest and shows the level-up, Escape closes it', async ({ page }) => {
   await openGame(page);
@@ -81,7 +81,7 @@ test('the last part makes the boss fall, then the boss pays its XP', async ({ pa
   await expect(page.getByRole('dialog', { name: 'Level up. INT is now level 6. Total level 11.' })).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByRole('dialog')).toBeHidden();
-  await expect(page.getByText('Boss / defeated')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Boss', exact: true }).getByText('Defeated', { exact: true })).toBeVisible();
   await expect(stat(page, 'INT')).toHaveAccessibleName('INT, Mind, level 6, 1035 XP');
   expect(errors).toEqual([]);
 });
@@ -93,13 +93,45 @@ test('a double tap breaks one boss part', async ({ page }) => {
   await expect(coins(page, 340)).toBeVisible();
 });
 
+/** Two turning points in a row. Small XP, so no level-up scene covers the second tap. */
+const points = ['Plant a tree', 'Plant a forest'].map((title): Quest => ({ id: title, title, stat: 'CHA', xp: 5, cadence: 'milestone' }));
+const TWO_POINTS = PLAYED.map((e) => (e.type === 'content_set' ? { ...e, content: { ...e.content, quests: [...points, ...e.content.quests] } } : e));
+
 test('a double tap on a turning point leaves the next one open', async ({ page }) => {
-  // Small XP, so no level-up scene covers the second tap.
-  const points = ['Plant a tree', 'Plant a forest'].map((title): Quest => ({ id: title, title, stat: 'CHA', xp: 5, cadence: 'milestone' }));
-  await openGame(page, PLAYED.map((e) => (e.type === 'content_set' ? { ...e, content: { ...e.content, quests: [...points, ...e.content.quests] } } : e)));
+  await openGame(page, TWO_POINTS);
   await questButton(page, 'Plant a tree').dblclick();
   await expect(questButton(page, 'Plant a forest')).toBeEnabled();
   await expect(coins(page, 345)).toBeVisible();
+});
+
+test('a double tap that a busy page handles late still counts once', async ({ page }) => {
+  // The real clock: the test clock gives a tap the time the page reads it, and here the two times differ.
+  const today = new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Tokyo' }).format(new Date());
+  const content = { ...SAMPLE, quests: [...points, ...SAMPLE.quests] };
+  await openGame(page, [{ id: 'content', localDate: today, occurredAt: new Date().toISOString(), type: 'content_set', content }], null);
+  const tree = questButton(page, 'Plant a tree');
+  // In the middle of the screen, away from the menu at the bottom of a phone.
+  await tree.evaluate((button) => button.scrollIntoView({ block: 'center' }));
+  await settled(page);
+  const box = (await tree.boundingBox())!;
+  const x = box.x + box.width / 2;
+  const y = box.y + box.height / 2;
+  expect(await page.evaluate((point) => document.elementFromPoint(point.x, point.y)?.closest('button')?.getAttribute('aria-label'), { x, y })).toBe('Finish Plant a tree');
+  const input = await page.context().newCDPSession(page);
+  /** One tap, stamped with the time it happened in seconds. */
+  const tap = async (at: number, clickCount: number) => {
+    for (const type of ['mousePressed', 'mouseReleased'] as const) {
+      await input.send('Input.dispatchMouseEvent', { type, x, y, button: 'left', buttons: type === 'mousePressed' ? 1 : 0, clickCount, timestamp: at });
+    }
+  };
+  // A slow phone: the second tap comes 0.1 s after the first, but the page is still busy and gets to it 0.8 s later.
+  const first = Date.now() / 1000;
+  await tap(first, 1);
+  await page.waitForTimeout(800);
+  await tap(first + 0.1, 2);
+  await expect(tree).toHaveCount(0);
+  await expect(questButton(page, 'Plant a forest')).toBeEnabled();
+  await expect(coins(page, 5)).toBeVisible();
 });
 
 test('a boss part can be logged for yesterday', async ({ page }) => {
@@ -214,8 +246,21 @@ test('with reduced motion the level-up is a still image', async ({ page }) => {
   expect(await page.evaluate(() => document.getAnimations().length)).toBe(0);
 });
 
+test('a screen reader finds the four stats as groups in one region', async ({ page }) => {
+  await openGame(page);
+  const stats = page.getByRole('region', { name: 'Stats' });
+  await expect(stats.getByRole('group')).toHaveCount(4);
+  await expect(stats.getByRole('group', { name: /^INT, / })).toBeVisible();
+});
+
+test('a quest row says how many coins it pays, not only a number', async ({ page }) => {
+  await openGame(page);
+  await expect(page.locator('[data-page] .quest').filter({ hasText: 'Read 20 pages' })).toContainText('+15 coins');
+});
+
 test('nothing is wider than the screen', async ({ page }) => {
   await openGame(page);
+  await settled(page);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
 });
 

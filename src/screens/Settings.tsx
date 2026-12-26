@@ -5,6 +5,7 @@ import type { GameEvent } from '../game/types';
 import { FileButton } from './FileButton';
 import { Login } from './Login';
 import { NameForm } from './NameForm';
+import { Window } from './Window';
 
 export interface SyncProps {
   enabled: boolean;
@@ -53,9 +54,8 @@ export function Settings(props: Props) {
   return (
     <>
       <header className="screen-head"><h1>Behind <span>the page.</span></h1></header>
-      <div className="settings">
-        <section>
-          <h2>Rest day</h2>
+      <div className="screen-grid settings">
+        <Window title="Rest day" icon="moon">
           <p>Rest is a move. A planned rest day gives 10 WIS XP and keeps your streak bonus.</p>
           <form className="row" onSubmit={(e) => { e.preventDefault(); onRest(date); }}>
             <label htmlFor="rest" className="sr-only">Rest day</label>
@@ -67,32 +67,28 @@ export function Settings(props: Props) {
               {rests.map((e) => <li key={e.id}>{e.localDate}<button type="button" className="text-button" aria-label={`Cancel the rest day on ${e.localDate}`} onClick={() => onCancelRest(e.id)}>Cancel</button></li>)}
             </ul>
           )}
-        </section>
+        </Window>
         <SyncSection {...sync} />
-        <section>
-          <h2>Backup</h2>
+        <Window title="Backup" icon="archive">
           <p>{sync.email ? 'The game is saved on this device and in your account.' : 'The game is saved only on this device.'} A backup is a file with your whole history.</p>
           <div className="row">
             <button type="button" className="finish-small" onClick={onExport}>Export a backup</button>
             <FileButton label="Import a backup" onFile={onBackup} />
           </div>
           <p className="gain">Last export: {lastExport ?? 'never'}</p>
-        </section>
-        <section>
-          <h2>Your player</h2>
+        </Window>
+        <Window title="Your player" icon="user">
           <p>{playerName === null ? 'You play the sample now. Your own game starts from zero, with quests that you can change.' : 'A new name keeps your progress.'}</p>
           <NameForm key={playerName} name={playerName ?? ''} action={playerName === null ? 'Start my game' : 'Save name'} onName={onName} />
-        </section>
-        <section>
-          <h2>Your content</h2>
+        </Window>
+        <Window title="Your content" icon="file">
           <p>A file can bring in all your quests, rewards, badges and the boss at once. It replaces the ones you have now.{playerName === null && ' Your own game then starts from zero.'}</p>
           <FileButton label="Import game content" onFile={onContent} />
-        </section>
-        <section>
-          <h2>Motion</h2>
+        </Window>
+        <Window title="Motion" icon="wave">
           <p>Each scene becomes one still picture.</p>
           <label className="check"><input type="checkbox" checked={still} onChange={(e) => onStill(e.target.checked)} />Reduce motion</label>
-        </section>
+        </Window>
       </div>
     </>
   );
@@ -101,24 +97,21 @@ export function Settings(props: Props) {
 function SyncSection({ enabled, email, loggedIn, status, canMove, onSignIn, onSignOut, onSyncNow, onMove }: SyncProps) {
   if (!enabled) {
     return (
-      <section>
-        <h2>Sync</h2>
+      <Window title="Sync" icon="cloud">
         <p>This version has no sync. The game is saved only on this device.</p>
-      </section>
+      </Window>
     );
   }
   if (!email) {
     return (
-      <section>
-        <h2>Sync</h2>
+      <Window title="Sync" icon="cloud">
         <p>Log in to play the same game on your phone and your laptop.</p>
         <Login onSignIn={onSignIn} />
-      </section>
+      </Window>
     );
   }
   return (
-    <section>
-      <h2>Sync</h2>
+    <Window title="Sync" icon="cloud">
       <p>Logged in as {email}.</p>
       <p className="gain" role="status">{STATUS[status]}</p>
       {!loggedIn && <Login action="Log in again" onSignIn={onSignIn} />}
@@ -132,6 +125,6 @@ function SyncSection({ enabled, email, loggedIn, status, canMove, onSignIn, onSi
         {loggedIn && <button type="button" className="finish-small" onClick={onSyncNow}>Sync now</button>}
         <button type="button" className="text-button" onClick={onSignOut}>Log out</button>
       </div>
-    </section>
+    </Window>
   );
 }

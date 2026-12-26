@@ -1,12 +1,15 @@
-import { type CSSProperties, type MouseEvent, useEffect, useMemo, useRef, useState } from 'react';
+import { type CSSProperties, type MouseEvent, useMemo, useState } from 'react';
 import type { ArcPack } from '../arcs/contract';
 import { BossArena } from '../boss/BossArena';
 import { addDays } from '../game/dates';
 import { derive, withBonus } from '../game/derive';
 import { ARC_FROM_LEVEL, levelProgress } from '../game/levels';
-import { type Content, type GameEvent, type GameState, type Quest, STATS } from '../game/types';
-import { STAT_NAMES } from './names';
+import { type Cadence, type Content, type GameEvent, type GameState, type Quest, STATS } from '../game/types';
+import { ROW_SCENE, sceneArea } from './area';
+import { Icon } from './icons';
+import { CADENCE_NAMES, STAT_NAMES } from './names';
 import { Switch } from './Switch';
+import { Window } from './Window';
 
 interface Props {
   state: GameState;
@@ -19,11 +22,6 @@ interface Props {
   onBreak(part: number, date: string, area: DOMRect): void;
 }
 
-/** The panel around the button that was used. */
-function areaOf(e: MouseEvent<HTMLElement>): DOMRect {
-  return (e.currentTarget.closest('[data-panel]') ?? e.currentTarget).getBoundingClientRect();
-}
-
 export function Today(props: Props) {
   const { state, content, events, today, pack, still } = props;
   const [late, setLate] = useState(false);
@@ -32,142 +30,100 @@ export function Today(props: Props) {
 
   const daily = state.plan.flatMap((id) => content.quests.find((q) => q.id === id) ?? []);
   const inked = daily.filter((q) => day.done.includes(q.id)).length;
-  const weekly = content.quests.filter((q) => q.cadence === 'weekly');
-  const milestones = content.quests.filter((q) => q.cadence === 'milestone' && !state.done.includes(q.id));
-  const finishProps = (quest: Quest) => ({
-    quest,
-    done: day.done.includes(quest.id),
-    xp: withBonus(quest.xp, day.streak.bonusPct),
-    onFinish: (e: MouseEvent<HTMLElement>) => props.onFinish(quest, date, areaOf(e)),
-  });
+  const groups: [Cadence, Quest[]][] = [
+    ['daily', daily],
+    ['weekly', content.quests.filter((q) => q.cadence === 'weekly')],
+    ['milestone', content.quests.filter((q) => q.cadence === 'milestone' && !state.done.includes(q.id))],
+  ];
+  const row = (quest: Quest) => (
+    <QuestRow
+      key={quest.id} quest={quest} done={day.done.includes(quest.id)} xp={withBonus(quest.xp, day.streak.bonusPct)}
+      onFinish={(e) => props.onFinish(quest, date, sceneArea(e.currentTarget, ROW_SCENE))}
+    />
+  );
 
   return (
-    <>
-      <Hero state={state} name={content.playerName} pack={pack} still={still} />
-      <Stats state={state} />
-      <section aria-labelledby="quest-title">
-        <div className="section-title">
-          <h2 id="quest-title">Ink your next move</h2>
+    <div className="today">
+      <h1 className="tagline">{pack.tagline.map((line) => <span key={line}>{line} </span>)}</h1>
+      <Status state={state} name={content.playerName} />
+      <Window id="quest-title" title="Quests" icon="quests" className="quests" note={<p className="win-note"><b>{inked}</b> / {daily.length} daily done</p>}>
+        <div className="quest-tools">
           <Switch label="Log quests for" options={['Today', 'Yesterday']} value={late ? 'Yesterday' : 'Today'} onChange={(v) => setLate(v === 'Yesterday')} />
-          <span className="rule" />
           <a className="text-button" href="#quests">Change quests</a>
-          <span className="count">{inked} / {daily.length} inked</span>
         </div>
-        <div className="quest-layout">
-          <div className="daily">
-            {daily.map((quest, i) => <QuestPanel key={quest.id} index={i + 1} pack={pack} {...finishProps(quest)} />)}
-            {daily.length === 0 && <p className="empty">No quests for today. Use “Change quests” to add or choose some.</p>}
+        {groups.map(([cadence, quests]) => (cadence === 'daily' || quests.length > 0) && (
+          <div key={cadence} className="quest-group">
+            <p className="group" id={`today-${cadence}`}>{CADENCE_NAMES[cadence]}</p>
+            {quests.length > 0
+              ? <ol className="quest-list" aria-labelledby={`today-${cadence}`}>{quests.map(row)}</ol>
+              : <p className="empty">No quests for today. Use “Change quests” to add or choose some.</p>}
           </div>
-          {weekly.length > 0 && (
-            <aside className="side" aria-label="Longer quests">
-              {weekly.map((quest) => <SideQuest key={quest.id} label="Side story / weekly" {...finishProps(quest)} />)}
-            </aside>
-          )}
-        </div>
-      </section>
+        ))}
+      </Window>
       {content.boss && (
         <BossArena
           boss={content.boss} done={state.bossPartsDone} xp={withBonus(content.boss.xp, day.streak.bonusPct)} still={still}
           onBreak={(part, area) => props.onBreak(part, date, area)}
         />
       )}
-      {milestones.length > 0 && (
-        <section aria-labelledby="milestone-title">
-          <div className="section-title"><h2 id="milestone-title">Turning points</h2><span className="rule" /></div>
-          <div className="milestones">
-            {milestones.map((quest) => <SideQuest key={quest.id} label="Once in the story" {...finishProps(quest)} />)}
-          </div>
-        </section>
-      )}
-    </>
+    </div>
   );
 }
 
-function Hero({ state, name, pack, still }: { state: GameState; name: string; pack: ArcPack; still: boolean }) {
-  const layer = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (still || !layer.current) return;
-    const controller = new AbortController();
-    pack.ambient?.(layer.current, controller.signal);
-    return () => controller.abort();
-  }, [pack, still]);
-  const volume = ARC_FROM_LEVEL.findIndex((arc) => arc.id === state.arc);
+function Status({ state, name }: { state: GameState; name: string }) {
+  const index = ARC_FROM_LEVEL.findIndex((arc) => arc.id === state.arc);
+  const arc = ARC_FROM_LEVEL[index]!;
+  const next = ARC_FROM_LEVEL[index + 1];
+  const part = next ? (state.totalLevel - arc.from) / (next.from - arc.from) : 1;
   return (
-    <section className="hero" aria-label="Your story" style={{ '--focus': pack.focus.hero } as CSSProperties}>
-      <div className="hero-panel"><img className="hero-art" src={pack.art.hero} alt="" /></div>
-      <div ref={layer} className="hero-ambient" aria-hidden="true" />
-      <div className="hero-copy">
-        <p className="tag">Vol. {volume + 1} / {ARC_FROM_LEVEL[volume]!.name}</p>
-        <h1>{pack.tagline.map((line) => <span key={line}>{line} </span>)}</h1>
-        <p className="hero-note">No chosen ones. Just choices.</p>
+    <Window id="status-title" title="Status" icon="bolt" className="status">
+      <div className="status-id">
+        <p className="total" role="img" aria-label={`Total level ${state.totalLevel}`}><small>Level</small><b>{state.totalLevel}</b></p>
+        <div className="status-name">
+          <strong>{name}</strong>
+          <p>Arc {index + 1} · {arc.name}</p>
+        </div>
       </div>
-      <div className="player">
-        <p><small>Player</small><strong>{name}</strong></p>
-        <p className="total" role="img" aria-label={`Total level ${state.totalLevel}`}>
-          <span>Total<br />level</span><b>{String(state.totalLevel).padStart(2, '0')}</b>
-        </p>
-      </div>
-    </section>
-  );
-}
-
-function Stats({ state }: { state: GameState }) {
-  return (
-    <section className="stats" aria-label="Stats">
-      {STATS.map((stat) => {
-        const xp = state.xp[stat];
-        const { level, from, to } = levelProgress(xp);
-        return (
-          <div key={stat} className="stat" role="group" aria-label={`${stat}, ${STAT_NAMES[stat]}, level ${level}, ${xp} XP`}>
-            <p className="stat-level"><small>Lv.</small>{level}</p>
-            <div className="stat-text">
+      <section className="stats" aria-label="Stats">
+        {STATS.map((stat) => {
+          const xp = state.xp[stat];
+          const { level, from, to } = levelProgress(xp);
+          return (
+            <div key={stat} className="stat" data-stat={stat} role="group" aria-label={`${stat}, ${STAT_NAMES[stat]}, level ${level}, ${xp} XP`}>
+              <Icon name={stat} className="stat-icon" />
               <p className="stat-name">{stat} <small>{STAT_NAMES[stat]}</small></p>
+              <p className="stat-level"><small>Lv</small>{level}</p>
+              <div className="meter"><i style={{ '--part': (xp - from) / (to - from) } as CSSProperties} /></div>
               <p className="stat-xp">{xp} / {to} XP</p>
-              <div className="meter"><i style={{ transform: `scaleX(${(xp - from) / (to - from)})` }} /></div>
             </div>
-          </div>
-        );
-      })}
-    </section>
+          );
+        })}
+      </section>
+      <div className="status-arc">
+        <p>{next ? <>Next arc at level {next.from}: <b>{next.name}</b></> : <>The last arc: <b>{arc.name}</b></>}</p>
+        <div className="meter"><i style={{ '--part': part } as CSSProperties} /></div>
+      </div>
+    </Window>
   );
 }
 
-interface FinishProps { quest: Quest; done: boolean; xp: number; onFinish(e: MouseEvent<HTMLElement>): void }
+interface RowProps { quest: Quest; done: boolean; xp: number; onFinish(e: MouseEvent<HTMLElement>): void }
 
-function FinishButton({ quest, done, onFinish, className }: FinishProps & { className: string }) {
+function QuestRow({ quest, done, xp, onFinish }: RowProps) {
   return (
-    <button type="button" className={className} disabled={done} onClick={onFinish} aria-label={done ? `${quest.title} is done` : `Finish ${quest.title}`}>
-      <span>{done ? 'Done' : 'Finish'}</span><span aria-hidden="true">{done ? '✓' : '↗'}</span>
-    </button>
-  );
-}
-
-function QuestPanel({ index, pack, ...props }: FinishProps & { index: number; pack: ArcPack }) {
-  const { quest, done, xp } = props;
-  return (
-    <article className="quest" data-panel data-done={done || undefined}>
-      <div className="quest-shell"><img src={pack.art.panels[quest.stat]} alt="" /></div>
-      <span className="quest-index" aria-hidden="true">{String(index).padStart(2, '0')}</span>
-      <span className="quest-stat">{quest.stat} / {STAT_NAMES[quest.stat]}</span>
+    <li className="quest" data-panel data-stat={quest.stat} data-done={done || undefined}>
+      <span className="quest-box" aria-hidden="true">{done && <Icon name="check" />}</span>
       <div className="quest-copy">
         <h3>{quest.title}</h3>
-        <p className="gain"><b>+{xp} XP</b> / +{xp} coins</p>
-        <FinishButton {...props} className="finish" />
+        <p className="quest-meta">
+          <span className="quest-stat"><Icon name={quest.stat} />{quest.stat}</span>
+          <span>+{xp} XP</span>
+          <span className="quest-coins"><Icon name="coin" />+{xp}<span className="sr-only"> coins</span></span>
+        </p>
       </div>
-    </article>
-  );
-}
-
-function SideQuest({ label, ...props }: FinishProps & { label: string }) {
-  const { quest, xp } = props;
-  return (
-    <article className="side-quest" data-panel>
-      <p className="eyebrow">{label}</p>
-      <h3>{quest.title}</h3>
-      <div className="side-row">
-        <p className="gain">{quest.stat} <b>+{xp} XP</b><br />+{xp} coins</p>
-        <FinishButton {...props} className="finish-small" />
-      </div>
-    </article>
+      <button type="button" className="finish" disabled={done} onClick={onFinish} aria-label={done ? `${quest.title} is done` : `Finish ${quest.title}`}>
+        {done && <Icon name="check" />}{done ? 'Done' : 'Finish'}
+      </button>
+    </li>
   );
 }

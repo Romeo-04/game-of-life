@@ -3,10 +3,10 @@ import type { BossPack } from '../contract';
 import { mix } from './math';
 import { createRig } from './rig';
 
-/** The boss in its hall. It breathes, and it looks at the pointer. */
+/** The boss in its window. It breathes, and it looks at the pointer. After the fall the window shows the heap. */
 export const arena: BossPack['arena'] = (layer, { done, total, still }, signal) => {
-  const rig = createRig(layer, true);
   const beaten = done.length >= total ? 1 : 0;
+  const rig = createRig(layer, beaten ? 'fallen' : 'standing');
   const goal = { x: 0, y: 0, notice: 0 };
   const now = { x: 0, y: 0, notice: 0 };
   let time = 2.2;
@@ -21,7 +21,7 @@ export const arena: BossPack['arena'] = (layer, { done, total, still }, signal) 
   if (still) return;
   window.addEventListener('pointermove', (e) => {
     const r = layer.getBoundingClientRect();
-    goal.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.68) * 2));
+    goal.x = Math.max(-1, Math.min(1, ((e.clientX - r.left) / r.width - 0.5) * 2));
     goal.y = Math.max(-1, Math.min(1, ((e.clientY - r.top) / r.height - 0.3) * 2));
     goal.notice = e.clientY > r.top && e.clientY < r.bottom ? 0.45 : 0;
   }, { signal, passive: true });

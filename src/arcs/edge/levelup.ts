@@ -1,5 +1,5 @@
 import type { Scene } from '../contract';
-import { onFrame, pageCopy, paper, preload, random, shader } from '../fx';
+import { boxAround, onFrame, pageParts, paper, preload, random, shader } from '../fx';
 import { mix, out, phase } from '../kit';
 import { el, run } from '../run';
 import { asset, SCENE } from './blaze';
@@ -37,8 +37,11 @@ export const levelUp: Scene = (stage, data, options) =>
     const beats = BEATS.slice(0, cuts.length);
     const long = Math.hypot(w, h) * 1.15;
     const r = random(12);
-    const pieces = slice(w, h, cuts).filter((piece) => piece.points.length > 2).slice(0, phone ? 10 : 14).map((piece) => {
-      const node = pageCopy('edge-piece');
+    const parts = slice(w, h, cuts).filter((piece) => piece.points.length > 2).slice(0, phone ? 10 : 14);
+    // A piece moves with its clip, so it only ever shows the part of the screen inside its corners.
+    const copies = pageParts('edge-piece', parts.map((piece) => boxAround(piece.points)));
+    const pieces = parts.map((piece, i) => {
+      const node = copies[i]!;
       node.style.clipPath = piece.clip;
       node.style.transformOrigin = `${piece.x}px ${piece.y}px`;
       const shade = el('edge-piece-shade');

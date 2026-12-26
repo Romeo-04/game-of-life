@@ -101,11 +101,15 @@ tap -> event -> saved on the device -> derive() -> screen + scene
 
 | Screen | Purpose |
 |---|---|
-| Today | Hero panel, four stats, three chosen daily panels, weekly quest, boss. One tap finishes a panel. Undo stays for 10 seconds. |
+| Today | Status (level, arc, four stats), the quests of the day as rows (up to three chosen daily quests, then the weekly and one-time quests), the boss. One tap finishes a quest. Undo stays for 10 seconds. |
 | Quests | The boss and every quest in one place: add, edit, remove, and choose up to three daily quests for Today. Undo stays for 10 seconds. Added 2026-12-17, the boss 2026-12-20. |
 | Shop | Rewards as collectible panels. Says how many coins are missing. Sets the rewards, and says when they can change next (added 2026-12-21). |
 | Story | Arc gallery (locked arcs are black panels), badges, weekly recap that can be copied as text. Sets the badges (added 2026-12-22). |
 | Settings | Login, player name, import content, export a backup, replay scenes, reduce motion. |
+
+Since 2026-12-25 each screen is a set of game windows over the art of the arc, and the lead stands in
+that art on Today. `DESIGN.md` at the root of the repository holds the look (decided by the owner on
+2026-12-25).
 
 ## Arcs: the spectrum
 

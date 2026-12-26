@@ -1,14 +1,15 @@
-import { lean, live, paper, random } from '../fx';
+import { live, paper, phoneLayout, random } from '../fx';
 import { INK, phase, stroke } from './shared';
 
 /** The drawing never stops: hatching boils, a construction circle comes and goes, eraser dust drifts. */
 export function ambient(layer: HTMLElement, signal: AbortSignal): void {
-  lean(layer, signal);
   const sheet = paper(layer);
   if (!sheet) return;
   const { ctx, width: w, height: h } = sheet;
-  const phone = w < 700;
-  const focus = phone ? { x: w * 0.56, y: h * 0.26 } : { x: w * 0.69, y: h * 0.34 };
+  const phone = phoneLayout();
+  // Around the lead, where .scene-lead in src/styles.css stands: at the left on a computer, at the right on a phone.
+  const tall = Math.min(h * 0.94, 980);
+  const focus = phone ? { x: w * 0.68, y: h * 0.28 } : { x: Math.max(w * 0.01, w / 2 - 720) + tall * 0.35, y: h * 1.03 - tall * 0.6 };
   const seeds = random(44);
   const dust = Array.from({ length: 46 }, () => ({ x: seeds(), y: seeds(), size: seeds(0.8, 3), speed: seeds(0.01, 0.05), turn: seeds(0, 6) }));
   const rough = (cx: number, cy: number, radius: number, r: () => number): [number, number][] =>

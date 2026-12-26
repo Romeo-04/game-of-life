@@ -2,9 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import { SAMPLE } from '../src/data/sample';
 import type { Content, GameEvent } from '../src/game/types';
-import { coins, openGame, PLAYED, questButton, stat, TODAY } from './game';
+import { coins, go, openGame, PLAYED, questButton, settled, stat, TODAY } from './game';
 
-const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
 const upload = (page: Page, label: string, text: string) =>
   page.getByLabel(label).setInputFiles({ name: 'file.json', mimeType: 'application/json', buffer: Buffer.from(text) });
 
@@ -186,7 +185,42 @@ test('no screen is wider than the display', async ({ page }) => {
   for (const name of ['Quests', 'Shop', 'Story', 'Settings']) {
     await go(page, name);
     await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    await settled(page);
     expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBe(0);
+  }
+});
+
+test('keyboard focus never hides under the top bar or the bottom menu', async ({ page }) => {
+  // A short screen, so that every screen scrolls.
+  await page.setViewportSize({ width: page.viewportSize()!.width, height: 640 });
+  await openGame(page);
+  /** The focused button or field, if a bar covers it. The links of the bars themselves are always clear. */
+  const covered = () => page.evaluate(() => {
+    const node = document.activeElement;
+    if (!node || node === document.body || node.closest('.topbar')) return '';
+    const box = node.getBoundingClientRect();
+    const under = [...document.querySelectorAll('.topbar, .topbar nav')]
+      .map((bar) => bar.getBoundingClientRect())
+      .some((bar) => box.bottom > bar.top + 0.5 && box.top < bar.bottom - 0.5 && box.right > bar.left && box.left < bar.right);
+    return under ? `${node.tagName.toLowerCase()} "${(node.getAttribute('aria-label') ?? node.textContent ?? '').trim().slice(0, 30)}" at ${Math.round(box.top)} to ${Math.round(box.bottom)}` : '';
+  });
+  // The game opens on Today, so Today comes last: a click on the open screen turns the page, but the menu does not
+  // change, so `go` cannot tell when that turn begins.
+  for (const name of ['Quests', 'Shop', 'Story', 'Settings', 'Today']) {
+    await go(page, name);
+    await settled(page);
+    // One turn of each key visits every stop on the screen, and the empty stop after the last one.
+    const stops = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')]
+      .filter((node) => node.tabIndex >= 0 && !node.matches(':disabled') && node.checkVisibility()).length);
+    const hidden: string[] = [];
+    for (const key of ['Tab', 'Shift+Tab']) {
+      for (let step = 0; step <= stops; step++) {
+        await page.keyboard.press(key);
+        const where = await covered();
+        if (where) hidden.push(`${key}: ${where}`);
+      }
+    }
+    expect(hidden, name).toEqual([]);
   }
 });
 
@@ -196,6 +230,8 @@ test('on a phone every button, link and field is at least 44 px wide and high', 
   for (const screen of ['today', 'quests', 'shop', 'story', 'settings']) {
     await page.evaluate((name) => { window.location.hash = `#${name}`; }, screen);
     await expect(page.getByRole('link', { name: new RegExp(`^${screen}$`, 'i') })).toHaveAttribute('aria-current', 'page');
+    // The windows open with a short animation; measure them when they stand still.
+    await settled(page);
     const small = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('[data-page] :is(a, button, input, select, textarea)')]
       .filter((node) => node.checkVisibility() && !node.closest('.sr-only') && getComputedStyle(node).opacity !== '0')
       // A field inside a label is tapped through its label.
