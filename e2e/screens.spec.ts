@@ -2,9 +2,8 @@ import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
 import { SAMPLE } from '../src/data/sample';
 import type { Content, GameEvent } from '../src/game/types';
-import { coins, openGame, PLAYED, questButton, settled, stat, TODAY } from './game';
+import { coins, go, openGame, PLAYED, questButton, settled, stat, TODAY } from './game';
 
-const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
 const upload = (page: Page, label: string, text: string) =>
   page.getByLabel(label).setInputFiles({ name: 'file.json', mimeType: 'application/json', buffer: Buffer.from(text) });
 
@@ -205,7 +204,9 @@ test('keyboard focus never hides under the top bar or the bottom menu', async ({
       .some((bar) => box.bottom > bar.top + 0.5 && box.top < bar.bottom - 0.5 && box.right > bar.left && box.left < bar.right);
     return under ? `${node.tagName.toLowerCase()} "${(node.getAttribute('aria-label') ?? node.textContent ?? '').trim().slice(0, 30)}" at ${Math.round(box.top)} to ${Math.round(box.bottom)}` : '';
   });
-  for (const name of ['Today', 'Quests', 'Shop', 'Story', 'Settings']) {
+  // The game opens on Today, so Today comes last: a click on the open screen turns the page, but the menu does not
+  // change, so `go` cannot tell when that turn begins.
+  for (const name of ['Quests', 'Shop', 'Story', 'Settings', 'Today']) {
     await go(page, name);
     await settled(page);
     // One turn of each key visits every stop on the screen, and the empty stop after the last one.

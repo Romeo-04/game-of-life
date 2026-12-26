@@ -1,7 +1,6 @@
 import { expect, type Page, test } from '@playwright/test';
-import { coins, openGame, questButton, settled, stat } from './game';
+import { coins, go, openGame, questButton, settled, stat } from './game';
 
-const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
 const width = (page: Page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 
 test('a new player starts an own game with only a name', async ({ page }) => {

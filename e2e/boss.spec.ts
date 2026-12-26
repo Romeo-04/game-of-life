@@ -1,12 +1,11 @@
 import { expect, type Page, test } from '@playwright/test';
 import { SAMPLE } from '../src/data/sample';
 import type { GameEvent } from '../src/game/types';
-import { coins, openGame, PLAYED, settled, stat, TODAY } from './game';
+import { coins, go, openGame, PLAYED, settled, stat, TODAY } from './game';
 
 const form = (page: Page, name = 'New boss') => page.getByRole('dialog', { name });
 const part = (page: Page, n: number, name = 'New boss') => form(page, name).getByLabel(`Part ${n}`, { exact: true });
 const section = (page: Page) => page.getByRole('region', { name: 'Boss', exact: true });
-const go = (page: Page, name: string) => page.getByRole('navigation').getByRole('link', { name }).click();
 const hits = (...parts: number[]) => parts.map((n): GameEvent => ({
   id: `hit-${n}`, localDate: '2027-03-09', occurredAt: '2027-03-09T02:00:00.000Z', type: 'boss_part_done', boss: SAMPLE.boss!, part: n,
 }));

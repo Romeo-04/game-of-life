@@ -44,6 +44,16 @@ export async function openGame(page: Page, events: GameEvent[] = PLAYED, time: s
   await expect(page.getByRole('heading', { name: 'Quests', exact: true })).toBeVisible();
 }
 
+/**
+ * Opens a screen from the menu. The page handles the new address after the click has returned, so this waits until
+ * the menu marks the screen as open. By then the page turn has begun, and `settled` waits for its end.
+ */
+export async function go(page: Page, name: string): Promise<void> {
+  const link = page.getByRole('navigation').getByRole('link', { name });
+  await link.click();
+  await expect(link).toHaveAttribute('aria-current', 'page');
+}
+
 export const stat = (page: Page, name: Stat) => page.getByRole('group', { name: new RegExp(`^${name},`) });
 export const questButton = (page: Page, title: string) => page.getByRole('button', { name: `Finish ${title}` });
 /**
