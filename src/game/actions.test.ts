@@ -1,8 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { SAMPLE } from '../data/sample';
-import { buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, removeQuest, saveBadges, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll, type Clock, type Result } from './actions';
+import { buyReward, chapterFirst, claimBadge, finishBossPart, finishQuest, finishStep, type GoalDraft, goalProblem, namePlayer, planDay, planRestDay, removeQuest, saveBadges, saveBoss, saveQuest, saveRewards, setContent, startGame, startGoal, undo, undoAll, type Clock, type Result } from './actions';
 import { derive } from './derive';
-import type { Cadence, GameEvent, GameState, Reward } from './types';
+import type { Cadence, GameEvent, GameState, Quest, Reward } from './types';
 
 const clock = (today: string): Clock => ({ now: `${today}T09:00:00.000Z`, today, newId: () => 'new' });
 const C = clock('2027-03-10');
@@ -277,5 +277,68 @@ describe('the player sets the badges', () => {
 
   test('badges need a game first', () => {
     expect(reason(saveBadges(derive([], C1.today), [{ name: 'Badge', stat: 'INT' }], C1))).toBe('Start a game first.');
+  });
+});
+
+describe('chapters with steps', () => {
+  const guide: Quest = { id: 'guide', title: 'Write a guide', stat: 'CHA', xp: 100, cadence: 'milestone', steps: ['Outline', 'Draft', 'Publish'] };
+  const walk: Quest = { ...guide, id: 'walk', title: 'Walk a trail', steps: undefined };
+  const set: GameEvent = { ...setUp, content: { ...SAMPLE, quests: [read, guide, walk] } } as GameEvent;
+  const done = (i: number): GameEvent => ({ id: `s${i}`, occurredAt: `2027-03-02T08:00:0${i}.000Z`, localDate: '2027-03-02', type: 'step_done', quest: guide, step: i });
+  const s = derive([set], C.today);
+  const one = derive([set, done(0)], C.today);
+
+  test('a step is logged once, for today or yesterday', () => {
+    expect(finishStep(s, 'guide', 0, '2027-03-09', C)).toMatchObject({ ok: true, event: { type: 'step_done', quest: guide, step: 0, localDate: '2027-03-09' } });
+    expect(reason(finishStep(s, 'guide', 0, '2027-03-08', C))).toBe('You can log for today or yesterday.');
+    expect(reason(finishStep(one, 'guide', 0, C.today, C))).toBe('This step is already done.');
+    expect(reason(finishStep(s, 'guide', 3, C.today, C))).not.toBe('accepted');
+  });
+
+  test('a chapter with steps is not finished in one go', () => {
+    expect(reason(finishQuest(s, guide, C.today, C))).toBe('Finish the steps of this chapter.');
+    expect(reason(finishQuest(s, walk, C.today, C))).toBe('accepted');
+  });
+
+  test('the steps of a chapter are checked, and a finished one stays', () => {
+    const save = (steps: string[], from = s, quest: Quest = guide) => saveQuest(from, { ...quest, steps }, C);
+    expect(save([' Outline ', 'Draft'])).toMatchObject({ ok: true, event: { quest: { steps: ['Outline', 'Draft'] } } });
+    expect(reason(save(['Same', 'same']))).not.toBe('accepted');
+    expect(reason(save(['x'.repeat(61)]))).not.toBe('accepted');
+    expect(reason(save(Array.from({ length: 9 }, (_, i) => `Step ${i}`)))).not.toBe('accepted');
+    expect(reason(save(['Plan', 'Draft'], one))).toBe('A finished step cannot change.');
+    expect(reason(save(['Outline'], one))).toBe('Leave at least one step to finish.');
+    expect(reason(save(['Outline', 'Write'], one))).toBe('accepted');
+  });
+
+  test('an open chapter can come first', () => {
+    expect(chapterFirst(s, 'walk', C)).toMatchObject({ ok: true, event: { type: 'quest_first', questId: 'walk' } });
+    expect(reason(chapterFirst(s, 'gone', C))).not.toBe('accepted');
+    expect(reason(chapterFirst(s, 'read', C))).not.toBe('accepted');
+  });
+});
+
+describe('a new player answers five questions', () => {
+  const draft: GoalDraft = { name: ' MIRA ', goal: 'Run ten kilometres', stat: 'STR', chapters: ['Run one', 'Run five', ''], steps: ['Find shoes', ''], habits: ['read'] };
+  const none = derive([], C.today);
+
+  test('the answers become the path of the game', () => {
+    const r = startGoal(draft, SAMPLE, C);
+    expect(r).toMatchObject({ ok: true, event: { type: 'content_set', content: {
+      playerName: 'MIRA', rewards: SAMPLE.rewards, badges: SAMPLE.badges,
+      quests: [read, { title: 'Run one', stat: 'STR', xp: 100, cadence: 'milestone', steps: ['Find shoes'] }, { title: 'Run five', stat: 'STR' }],
+      boss: { title: 'Run ten kilometres', stat: 'STR', xp: 500 },
+    } } });
+    expect(none.content).toBeNull();
+  });
+
+  test('a page says what is missing', () => {
+    expect(goalProblem({ ...draft, name: ' ' }, 'name')).not.toBeNull();
+    expect(goalProblem({ ...draft, goal: ' ' }, 'goal')).toBe('Write one goal. You can change it later.');
+    expect(goalProblem({ ...draft, goal: 'x'.repeat(41) }, 'goal')).toBe('Use at most 40 characters for the goal.');
+    expect(goalProblem({ ...draft, chapters: ['', ' '] }, 'chapters')).toBe('Write at least one chapter.');
+    expect(goalProblem({ ...draft, chapters: ['Run', 'run'] }, 'chapters')).toBe('Give each chapter its own name.');
+    expect(goalProblem({ ...draft, steps: [] }, 'steps')).toBeNull();
+    expect(reason(startGoal({ ...draft, chapters: [] }, SAMPLE, C))).toBe('Write at least one chapter.');
   });
 });

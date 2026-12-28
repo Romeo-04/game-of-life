@@ -158,10 +158,29 @@ describe('plan for today', () => {
     expect(derive([content(day(1))], day(1)).plan).toEqual(['q1', 'q2', 'q3']);
   });
 
-  test('it keeps the latest plan and drops quests that no longer exist', () => {
+  test('a choice counts for its own day and drops quests that no longer exist', () => {
     const events = [content(day(1)), plan(day(1), ['q4', 'q2']), plan(day(2), ['q4', 'gone'])];
     expect(derive(events, day(1)).plan).toEqual(['q4', 'q2']);
-    expect(derive(events, day(9)).plan).toEqual(['q4']);
+    expect(derive(events, day(2)).plan).toEqual(['q4']);
+    expect(derive(events, day(3)).plan).toEqual(['q1', 'q2', 'q3']);
+  });
+
+  test('the quest that was left out is picked the next day', () => {
+    const events = [content(day(1)), ...['q1', 'q2', 'q3'].map((id) => quest(day(1), { id }))];
+    expect(derive(events, day(2)).plan).toEqual(['q1', 'q2', 'q4']);
+    events.push(...['q1', 'q2', 'q4'].map((id) => quest(day(2), { id })));
+    expect(derive(events, day(3)).plan).toEqual(['q1', 'q2', 'q3']);
+  });
+
+  test('a quest that was not done stays until it is done', () => {
+    const events = [content(day(1)), quest(day(1), { id: 'q1' }), quest(day(1), { id: 'q3' }), quest(day(2), { id: 'q4' })];
+    expect(derive(events, day(3)).plan).toEqual(['q1', 'q2', 'q3']);
+  });
+
+  test('the pick does not change while its quests are done or a new quest comes in', () => {
+    const events = [content(day(1)), quest(day(2), { id: 'q1' }), quest(day(2), { id: 'q2' })];
+    events.push({ ...base(day(2)), type: 'quest_set', quest: daily('q5') });
+    expect(derive(events, day(2)).plan).toEqual(['q1', 'q2', 'q3']);
   });
 });
 
@@ -278,5 +297,49 @@ describe('badge changes', () => {
     expect(derive([content(day(1)), change, claim, { ...claim, id: 'again' }], day(2)).xp.STR).toBe(50);
     const before = derive([content(day(1))], day(2)).content?.badges;
     expect(derive([content(day(1)), change, undo(day(2), change.id)], day(2)).content?.badges).toEqual(before);
+  });
+});
+
+describe('chapters with steps', () => {
+  const GUIDE: Quest = { id: 'guide', title: 'Write a guide', stat: 'CHA', xp: 200, cadence: 'milestone', steps: ['Outline', 'Draft', 'Publish'] };
+  const step = (date: string, i: number, from: Quest = GUIDE): GameEvent => ({ ...base(date), type: 'step_done', quest: from, step: i });
+  const set = (date: string, next: Quest): GameEvent => ({ ...base(date), type: 'quest_set', quest: next });
+  const start = () => content(day(1), { quests: [GUIDE] });
+
+  test('the last step pays the chapter once', () => {
+    const events = [start(), step(day(1), 0), step(day(1), 1)];
+    expect(derive(events, day(1))).toMatchObject({ coins: 0, done: [], stepsDone: { guide: [0, 1] } });
+    events.push(step(day(2), 2), step(day(2), 2), step(day(3), 0));
+    expect(derive(events, day(3))).toMatchObject({ xp: { CHA: 200 }, coins: 200, done: ['guide'], stepsDone: { guide: [0, 1, 2] } });
+  });
+
+  test('a chapter that another device finished whole does not pay again', () => {
+    const events = [start(), step(day(1), 0), quest(day(1), GUIDE), step(day(1), 1), step(day(1), 2)];
+    expect(derive(events, day(1))).toMatchObject({ coins: 200, done: ['guide'] });
+  });
+
+  test('a step counts as activity for the streak, and the chapter gets the bonus of its day', () => {
+    const events = [content(day(1), { quests: [GUIDE] }), ...days(1, 6, { cadence: 'daily', xp: 10 }), step(day(7), 0), step(day(7), 1), step(day(7), 2)];
+    expect(derive(events, day(7))).toMatchObject({ streak: { days: 7, bonusPct: 10 }, xp: { CHA: 220 } });
+  });
+
+  test('an undo opens the step and takes the XP of the chapter back', () => {
+    const last = step(day(1), 2);
+    const events = [start(), step(day(1), 0), step(day(1), 1), last, undo(day(1), last.id)];
+    expect(derive(events, day(1))).toMatchObject({ coins: 0, done: [], stepsDone: { guide: [0, 1] } });
+  });
+
+  test('an edit that leaves no open step finishes the chapter', () => {
+    const events = [start(), step(day(1), 0), step(day(1), 1), set(day(2), { ...GUIDE, steps: ['Outline', 'Draft'] })];
+    expect(derive(events, day(2))).toMatchObject({ coins: 200, done: ['guide'], stepsDone: { guide: [0, 1] } });
+  });
+
+  test('a chapter moves to the front, and undo puts it back', () => {
+    const set = content(day(1));
+    const first: GameEvent = { ...base(day(1)), type: 'quest_first', questId: 'q3' };
+    const ids = (events: GameEvent[]) => derive(events, day(1)).content?.quests.map((q) => q.id);
+    expect(ids([set, first])).toEqual(['q3', 'q1', 'q2', 'q4']);
+    expect(ids([set, first, undo(day(1), first.id)])).toEqual(['q1', 'q2', 'q3', 'q4']);
+    expect(ids([set, { ...first, questId: 'gone' }])).toEqual(['q1', 'q2', 'q3', 'q4']);
   });
 });

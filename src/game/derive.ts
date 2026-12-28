@@ -45,6 +45,12 @@ export function derive(events: GameEvent[], today: string): GameState {
   const badges = new Set<string>();
   const bossParts = new Map<string, Set<number>>();
   const beaten = new Set<string>();
+  const steps = new Map<string, Set<number>>();
+  /** The chapters that their last step finished. */
+  const cleared: Quest[] = [];
+  /** Since when each quest waits: the last day it was done before today, or the day it came into the game.
+   *  `done` after the date puts a quest that nobody did yet before one that was done on the same day. */
+  const waits = new Map<string, string>();
   const streak = { days: 0, last: '', bonusPct: 0 as BonusPct };
   let content: Content | null = null;
   let planned: string[] | null = null;
@@ -76,6 +82,19 @@ export function derive(events: GameEvent[], today: string): GameState {
     award(event, boss.stat, withBonus(boss.xp, bonusOn(event.localDate)));
   };
 
+  /** Each chapter pays once, also when a later edit removed its last open steps. */
+  const payChapter = (event: GameEvent, quest: Quest) => {
+    const done = steps.get(quest.id);
+    if (quest.cadence !== 'milestone' || !quest.steps?.length || questKeys.has(quest.id)) return;
+    if (!quest.steps.every((_, i) => done?.has(i))) return;
+    questKeys.add(quest.id);
+    cleared.push(quest);
+    award(event, quest.stat, withBonus(quest.xp, bonusOn(event.localDate)));
+  };
+  const arrive = (quest: Quest, date: string) => {
+    if (!waits.has(quest.id)) waits.set(quest.id, date);
+  };
+
   const edit = (change: (old: Content) => Partial<Content>) => {
     if (content) content = { ...content, ...change(content) };
   };
@@ -88,6 +107,16 @@ export function derive(events: GameEvent[], today: string): GameState {
         questKeys.add(key);
         countDay(e.localDate);
         award(e, e.quest.stat, withBonus(e.quest.xp, streak.bonusPct));
+        // Today does not count, so the pick for today stays the same while its quests are done.
+        if (e.localDate < today) waits.set(e.quest.id, `${e.localDate} done`);
+        break;
+      }
+      case 'step_done': {
+        const done = steps.get(e.quest.id) ?? new Set();
+        if (done.has(e.step) || questKeys.has(e.quest.id)) break;
+        steps.set(e.quest.id, done.add(e.step));
+        countDay(e.localDate);
+        payChapter(e, e.quest);
         break;
       }
       case 'boss_part_done': {
@@ -115,12 +144,21 @@ export function derive(events: GameEvent[], today: string): GameState {
         content = e.content;
         // An edit can remove the last open parts.
         if (content.boss) payBoss(e, content.boss);
+        for (const quest of content.quests) {
+          arrive(quest, e.localDate);
+          payChapter(e, quest);
+        }
         break;
       case 'quest_set':
         edit(({ quests }) => {
           const i = quests.findIndex((q) => q.id === e.quest.id);
           return { quests: i < 0 ? [...quests, e.quest] : quests.with(i, e.quest) };
         });
+        arrive(e.quest, e.localDate);
+        if (content) payChapter(e, e.quest);
+        break;
+      case 'quest_first':
+        edit(({ quests }) => ({ quests: [...quests.filter((q) => q.id === e.questId), ...quests.filter((q) => q.id !== e.questId)] }));
         break;
       case 'quest_removed':
         edit(({ quests }) => ({ quests: quests.filter((q) => q.id !== e.questId) }));
@@ -140,13 +178,16 @@ export function derive(events: GameEvent[], today: string): GameState {
         edit(() => ({ playerName: e.name }));
         break;
       case 'day_planned':
-        planned = e.questIds;
+        // A choice counts for its own day. The next day the game picks again.
+        if (e.localDate === today) planned = e.questIds;
         break;
     }
   }
 
   const { quests, boss } = (content as Content | null) ?? { quests: [], boss: null };
   const dailyIds = quests.filter((q) => q.cadence === 'daily').map((q) => q.id);
+  const since = (id: string) => waits.get(id) ?? '';
+  const waitedLongest = new Set(dailyIds.toSorted((a, b) => (since(a) < since(b) ? -1 : Number(since(a) > since(b)))).slice(0, PLAN_SIZE));
   /** A quest can repeat in another way since it was done, so the quest of today decides. */
   const isDone = (quest: Quest, date: string) =>
     date === today || questKeys.has(questKey(quests.find((q) => q.id === quest.id) ?? quest, today));
@@ -160,8 +201,12 @@ export function derive(events: GameEvent[], today: string): GameState {
     arc: arcFor(totalLevel),
     coins: STATS.reduce((sum, stat) => sum + xp[stat], 0) - spent,
     streak: { days: streak.days, bonusPct: bonusOn(today) },
-    done: [...new Set(active.flatMap((e) => (e.type === 'quest_done' && isDone(e.quest, e.localDate) ? [e.quest.id] : [])))],
-    plan: ((planned as string[] | null) ?? dailyIds).filter((id) => dailyIds.includes(id)).slice(0, PLAN_SIZE),
+    done: [...new Set([
+      ...active.flatMap((e) => (e.type === 'quest_done' && isDone(e.quest, e.localDate) ? [e.quest.id] : [])),
+      ...cleared.flatMap((quest) => (isDone(quest, '') ? [quest.id] : [])),
+    ])],
+    stepsDone: Object.fromEntries(quests.flatMap((q) => (q.steps ? [[q.id, q.steps.flatMap((_, i) => (steps.get(q.id)?.has(i) ? [i] : []))]] : []))),
+    plan: ((planned as string[] | null) ?? dailyIds.filter((id) => waitedLongest.has(id))).filter((id) => dailyIds.includes(id)).slice(0, PLAN_SIZE),
     bossPartsDone: boss ? boss.parts.flatMap((_, i) => (beaten.has(boss.id) || bossParts.get(boss.id)?.has(i) ? [i] : [])) : [],
     badges: [...badges],
     awards,
