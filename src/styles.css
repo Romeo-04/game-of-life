@@ -225,6 +225,9 @@ input[type='checkbox']:disabled:checked { background: var(--hair); }
 .quest-list { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
 .quest { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; align-items: center; gap: 12px; padding: 8px 8px 8px 12px; border: 1px solid var(--hair); background: linear-gradient(90deg, color-mix(in srgb, var(--si, var(--edge)) 12%, transparent), transparent 55%), var(--shade); transition: transform 0.25s ease-out, border-color 0.15s; }
 .quest-box { display: grid; place-items: center; width: 26px; height: 26px; border: 2px solid var(--si, var(--edge)); color: var(--deep); font-size: 18px; box-shadow: 0 0 10px color-mix(in srgb, var(--si, var(--edge)) calc(var(--halo) * 0.8), transparent), inset 0 0 6px color-mix(in srgb, var(--si, var(--edge)) calc(var(--halo) * 0.66), transparent); }
+/* The button is as large as every control. The box in it keeps its place in the row. */
+.quest-start { display: grid; place-items: center; width: 46px; height: 46px; margin: -10px; padding: 0; }
+.quest-start .quest-box { color: var(--si, var(--edge)); font-size: 14px; transition: background 0.15s, color 0.15s; }
 .mission-done { display: flex; align-items: center; gap: 8px; margin-top: 12px; color: var(--gold); font-weight: 700; }
 .later { margin-top: 12px; }
 .later summary { padding: 12px 0; color: var(--edge); font: 700 16px/22px var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer; }
@@ -350,6 +353,25 @@ input[type='checkbox']:disabled:checked { background: var(--hair); }
 .badge-line[data-earned] p:last-child { color: var(--muted); font-size: 14px; }
 .badge-line[data-earned] span { color: var(--edge); }
 
+/* Focus: one task on the whole screen, with the lead beside it. */
+.focus { position: fixed; inset: 0; isolation: isolate; width: 100vw; max-width: none; height: 100dvh; max-height: none; margin: 0; padding: 32px max(32px, calc(50vw - 718px)); border: 0; overflow-y: auto; color: var(--ink); background: var(--page); }
+.focus[open] { display: grid; align-items: center; justify-items: end; }
+.focus-win { width: min(560px, 100%); }
+.focus-win .next-task { font-size: 40px; }
+.focus-goal { overflow: hidden; text-overflow: ellipsis; }
+.focus-time { margin: 16px 0 12px; color: var(--edge); font: clamp(104px, 30vw, 184px)/0.86 var(--font-display); font-variant-numeric: tabular-nums; text-shadow: 0 0 30px color-mix(in srgb, var(--neon) var(--halo), transparent); }
+.focus[data-up] .focus-time { color: var(--gold); }
+/* One segment for each minute. */
+.focus-bar { height: 12px; margin-bottom: 16px; background: color-mix(in srgb, var(--edge) 24%, var(--well)); mask: repeating-linear-gradient(90deg, #000 0 calc(100% / var(--count) - 2px), transparent 0 calc(100% / var(--count))); }
+.focus-bar i { display: block; height: 100%; background: var(--edge); transform: scaleX(var(--part)); transform-origin: left; }
+.focus-win .switch { display: grid; grid-template-columns: repeat(4, 1fr); }
+.focus-win .switch span { padding: 0 4px; }
+.focus-up { font-size: 20px; font-weight: 700; }
+.focus-win .next-end { margin-top: 20px; }
+.focus[data-fresh] .next-end { pointer-events: none; }
+/* The page behind it stops drawing. */
+body:has(.focus[open]) .game .scene-ambient { display: none; }
+
 /* Notices, the first screen and the messages. On a wide screen a notice comes in under the HUD, where it covers only a title and the start of an intro line. */
 .notices { position: fixed; z-index: 10; left: 50%; top: 72px; translate: -50% 0; display: grid; gap: 8px; width: max-content; max-width: min(620px, calc(100vw - 28px)); }
 .notice { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 62px; padding: 8px 8px 8px 16px; border: 1px solid var(--rule); background: var(--deep); box-shadow: 0 0 0 1px var(--ring), 0 0 24px color-mix(in srgb, var(--neon) 22%, transparent), 0 16px 40px var(--drop); font-weight: 700; }
@@ -409,6 +431,7 @@ main.message { max-width: 560px; padding: 160px 20px 40px; }
   .finish:enabled:hover, a.finish:hover { filter: brightness(1.12); }
   .finish-small:enabled:hover, label.finish-small:hover, .notice button:enabled:hover, .stage-skip:hover { border-color: var(--edge); background: color-mix(in srgb, var(--edge) 16%, var(--shade)); }
   .text-button:hover, .later summary:hover, .welcome-login summary:hover { text-decoration: underline; }
+  .quest-start:hover .quest-box { background: var(--si, var(--edge)); color: var(--deep); }
 }
 
 /* Below this width the next step would be too narrow in a third column. */
@@ -459,6 +482,11 @@ main.message { max-width: 560px; padding: 160px 20px 40px; }
   .lead-side { display: contents; }
   .next { grid-area: next; }
   .next-task { font-size: 28px; }
+  .focus { padding: 12px; }
+  .focus[open] { align-items: end; }
+  .focus-win .next-task { font-size: 32px; }
+  .focus[data-up] .finish { flex-basis: 100%; }
+  .focus[data-up] .finish-small { flex: 1; }
   .tagline { align-self: start; max-width: 62%; padding: 8px 0 4px; font-size: 34px; }
   /* On a phone the quests come first. The title of Today stays for screen readers. */
   .today .tagline { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

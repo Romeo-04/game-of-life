@@ -23,6 +23,7 @@ interface Props {
   pack: ArcPack;
   still: boolean;
   onDo(task: Task, date: string, area: DOMRect): void;
+  onFocus(task: Task): void;
   /** Makes a later chapter the next one. */
   onFirst(quest: Quest): void;
   onSave(draft: QuestDraft): string | null;
@@ -46,6 +47,7 @@ export function Today(props: Props) {
     <QuestRow
       key={quest.id} quest={quest} done={day.done.includes(quest.id)} xp={withBonus(quest.xp, day.streak.bonusPct)}
       onFinish={(e) => props.onDo({ kind: 'quest', id: quest.id }, date, sceneArea(e.currentTarget, ROW_SCENE))}
+      onFocus={late ? undefined : () => props.onFocus({ kind: 'quest', id: quest.id })}
     />
   );
 
@@ -54,8 +56,8 @@ export function Today(props: Props) {
       <div className="lead-side">
         <h1 className="tagline">{pack.tagline.map((line) => <span key={line}>{line} </span>)}</h1>
         <NextStep
-          state={state} bonusPct={day.streak.bonusPct}
-          onDo={(task, area) => props.onDo(task, date, area)} onCut={setCut}
+          state={state} bonusPct={day.streak.bonusPct} late={late}
+          onDo={(task, area) => props.onDo(task, date, area)} onFocus={props.onFocus} onCut={setCut}
         />
       </div>
       <Status state={state} name={content.playerName} />
@@ -137,12 +139,14 @@ function Status({ state, name }: { state: GameState; name: string }) {
   );
 }
 
-interface RowProps { quest: Quest; done: boolean; xp: number; onFinish(e: MouseEvent<HTMLElement>): void }
+interface RowProps { quest: Quest; done: boolean; xp: number; onFinish(e: MouseEvent<HTMLElement>): void; onFocus?(): void }
 
-function QuestRow({ quest, done, xp, onFinish }: RowProps) {
+function QuestRow({ quest, done, xp, onFinish, onFocus }: RowProps) {
   return (
-    <li className="quest" data-panel data-stat={quest.stat} data-done={done || undefined}>
-      <span className="quest-box" aria-hidden="true">{done && <Icon name="check" />}</span>
+    <li className="quest" data-panel data-task={quest.id} data-stat={quest.stat} data-done={done || undefined}>
+      {done || !onFocus
+        ? <span className="quest-box" aria-hidden="true">{done && <Icon name="check" />}</span>
+        : <button type="button" className="quest-start" aria-label={`Focus on ${quest.title}`} onClick={onFocus}><span className="quest-box"><Icon name="play" /></span></button>}
       <div className="quest-copy">
         <h3>{quest.title}</h3>
         <p className="quest-meta">

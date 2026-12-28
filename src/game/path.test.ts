@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { derive } from './derive';
-import { nextStep } from './path';
+import { nextStep, openTask, taskOf } from './path';
 import type { Boss, Content, GameEvent, Quest } from './types';
 
 const DAY = '2027-03-10';
@@ -38,4 +38,16 @@ test('a later chapter can come first', () => {
 test('a game with no chapters and no boss has no next step', () => {
   expect(next([start({ quests: [], boss: null })])).toBeNull();
   expect(nextStep(derive([], DAY))).toBeNull();
+});
+
+test('a task keeps its words until it is done or removed', () => {
+  const s = derive([start()], DAY);
+  const task = taskOf(nextStep(s)!);
+  expect(task).toEqual({ kind: 'step', id: 'a', step: 0 });
+  expect(openTask(s, task)).toEqual({ title: 'Read', goal: 'Chapter a', stat: 'INT' });
+  expect(openTask(derive([start(), step(0)], DAY), task)).toBeNull();
+  expect(openTask(derive([start({ quests: [B] })], DAY), task)).toBeNull();
+  expect(openTask(s, { kind: 'quest', id: 'b' })).toEqual({ title: 'Chapter b', goal: null, stat: 'INT' });
+  expect(openTask(s, { kind: 'boss', id: 'boss', part: 1 })).toEqual({ title: 'Build', goal: 'Ship it', stat: 'INT' });
+  expect(openTask(s, { kind: 'boss', id: 'old', part: 1 })).toBeNull();
 });

@@ -1,4 +1,4 @@
-import type { Boss, GameState, Quest } from './types';
+import type { Boss, GameState, Quest, Stat } from './types';
 
 /** The one thing to do now for the goal. */
 export type NextStep =
@@ -22,7 +22,7 @@ export function nextStep(s: GameState): NextStep | null {
   return boss && part >= 0 ? { kind: 'boss', title: boss.parts[part]!, boss, part } : null;
 }
 
-/** Something to do, by its place in the game. */
+/** Something to do, by its place in the game. A focus session keeps it on the device, so it holds no text. */
 export type Task =
   | { kind: 'quest'; id: string }
   | { kind: 'step'; id: string; step: number }
@@ -31,4 +31,18 @@ export type Task =
 export function taskOf(next: NextStep): Task {
   if (next.kind === 'boss') return { kind: 'boss', id: next.boss.id, part: next.part };
   return next.kind === 'step' ? { kind: 'step', id: next.quest.id, step: next.step } : { kind: 'quest', id: next.quest.id };
+}
+
+/** The words of a task, or `null` when it is done or gone. `goal` is what it belongs to. */
+export function openTask(s: GameState, task: Task): { title: string; goal: string | null; stat: Stat } | null {
+  if (task.kind === 'boss') {
+    const boss = s.content?.boss;
+    const title = boss?.id === task.id && !s.bossPartsDone.includes(task.part) ? boss.parts[task.part] : undefined;
+    return boss && title ? { title, goal: boss.title, stat: boss.stat } : null;
+  }
+  const quest = s.content?.quests.find((q) => q.id === task.id);
+  if (!quest || s.done.includes(quest.id)) return null;
+  if (task.kind === 'quest') return quest.steps?.length ? null : { title: quest.title, goal: null, stat: quest.stat };
+  const title = s.stepsDone[quest.id]?.includes(task.step) ? undefined : quest.steps?.[task.step];
+  return title ? { title, goal: quest.title, stat: quest.stat } : null;
 }

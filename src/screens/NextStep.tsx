@@ -9,13 +9,16 @@ import { Window } from './Window';
 interface Props {
   state: GameState;
   bonusPct: BonusPct;
+  /** In the Yesterday view the player only logs, so there is no focus. */
+  late: boolean;
   onDo(task: Task, area: DOMRect): void;
+  onFocus(task: Task): void;
   /** Opens the form of a chapter that has no steps yet. */
   onCut(quest: Quest): void;
 }
 
 /** The one thing to do now. It leads the page, so the player does not have to choose. */
-export function NextStep({ state, bonusPct, onDo, onCut }: Props) {
+export function NextStep({ state, bonusPct, late, onDo, onFocus, onCut }: Props) {
   const next = nextStep(state);
   const chapters = chaptersOf(state);
   const boss = state.content?.boss;
@@ -52,7 +55,8 @@ export function NextStep({ state, bonusPct, onDo, onCut }: Props) {
         </p>
       </div>
       <div className="next-end">
-        <button type="button" className="finish" aria-label={bossStep ? `Finish the part ${next.title}` : `Finish ${next.title}`} onClick={finish}><Icon name="check" />Finish</button>
+        {!late && <button type="button" className="finish" aria-label={`Start ${next.title}`} onClick={() => onFocus(task)}><Icon name="play" />Start</button>}
+        <button type="button" className={late ? 'finish' : 'finish-small'} aria-label={bossStep ? `Finish the part ${next.title}` : `Finish ${next.title}`} onClick={finish}><Icon name="check" />Finish</button>
         {next.kind === 'chapter' && <button type="button" className="text-button" onClick={() => onCut(next.quest)}>Cut it into small steps</button>}
       </div>
     </Window>

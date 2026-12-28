@@ -63,7 +63,8 @@ arc's own lettering on the same scale. Sizes on a 1400 px screen, then on a 390 
 | Screen headline (`h1`) | `clamp(44px, 5vw, 76px)` / 44 px display |
 | Tagline on Today and Welcome | `clamp(40px, 4.2vw, 64px)` / 34 px display |
 | Window tab | 26 px / 22 px display |
-| The task: Next step | 32 px / 28 px display |
+| Focus clock | `clamp(104px, 30vw, 184px)` display |
+| The task: Next step / in Focus | 32 px / 28 px display; 40 px / 32 px in Focus |
 | Player name | 34 px / 28 px display |
 | Boss name | 32 px display |
 | Big numbers: level, stat level, price | 46, 42 and 60 px / 36, 30 and 52 px display |
@@ -113,6 +114,8 @@ arc's own lettering on the same scale. Sizes on a 1400 px screen, then on a 390 
   one Rewards window of item cards. Story: the Arcs window over Badges and the Weekly recap.
 - **Welcome.** The lead and the tagline on the left, the New game window on the right. One column on a
   phone. It shows until the game has quests, so a new player sees it in First Draft.
+- **Focus.** The whole screen: the lead on the left, one window with the task and the clock on the right.
+  On a phone the window sits at the foot, at the thumb. Nothing else shows.
 - **Messages.** Loading and the torn page show before any arc, so they use the default tokens on
   `:root:not([data-arc])`. The torn page is one window in the middle of the page; Loading is one line
   in capitals there.
@@ -127,11 +130,14 @@ Every component has a rest, hover, focus, pressed and disabled state where it ap
   content.
 - **Scene** (`src/screens/Scene.tsx`): the arc art, its ambient layer and, on Today and Welcome, the lead.
 - **Next step** (Today): the goal in its stat colour, the task as the title, one segment for each step (the
-  next one has an outline, a done one is full), what it pays, then Finish.
+  next one has an outline, a done one is full), what it pays, then Start and Finish. It is the only
+  place on Today with a big Start, so it leads.
 - **Later on your path** (Today): a closed list of the chapters after this one, each with "Do this now".
+- **Focus window**: the goal, the task, the clock, one segment for each minute, the length, Finish and
+  Stop. When the time is up the clock turns `--gold` and the window asks what happened.
 - **Lines** (`src/screens/Lines.tsx`): a list of short texts in order: chapters, steps, boss parts. A new
   empty field comes when the last one has text.
-- **Quest row** (Today): stat check box, title, stat, XP and coins, Finish button. Done shows a filled
+- **Quest row** (Today): stat box, which starts a focus while the quest is open, title, stat, XP and coins, Finish button. Done shows a filled
   box, a muted title and "Done" in the stat colour.
 - **Quest line** (Quests): the stat panel art, grey until the quest is on Today, then the title, stat
   and XP, the On Today check box, Edit and Remove.

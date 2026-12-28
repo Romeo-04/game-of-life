@@ -200,7 +200,7 @@ function View() {
         <main>
           <Today
             state={state} content={state.content!} events={events} today={BENCH_DAY} pack={pack} still={play.setup.reduced}
-            onDo={() => {}} onFirst={() => {}} onSave={() => null}
+            onDo={() => {}} onFocus={() => {}} onFirst={() => {}} onSave={() => null}
           />
         </main>
       </div>

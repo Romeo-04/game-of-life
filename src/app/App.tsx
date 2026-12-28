@@ -5,9 +5,11 @@ import { BackupError, exportBackup, readBackup, readContent } from '../data/back
 import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
 import { type BadgeDraft, type BossDraft, buyReward, claimBadge, chapterFirst, finishBossPart, finishQuest, finishStep, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, type RewardDraft, saveBadges, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll } from '../game/actions';
 import { PLAN_SIZE } from '../game/derive';
-import { nextStep, type Task } from '../game/path';
+import { nextStep, openTask, type Task } from '../game/path';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
+import { sceneArea, ROW_SCENE } from '../screens/area';
 import { FileButton } from '../screens/FileButton';
+import { Focus } from '../screens/Focus';
 import { Icon, NAV_ICONS } from '../screens/icons';
 import { Login } from '../screens/Login';
 import { NameForm } from '../screens/NameForm';
@@ -24,6 +26,7 @@ import { coinFlight, useRoll } from './coins';
 import { hasSeen, markSeen } from './seen';
 import { type AccountState, type SyncState, useAccount, useSync } from './useAccount';
 import { usePanels } from './panels';
+import { useFocus } from './useFocus';
 import { loadLook, useArc } from './useArc';
 import { type Action, type Outcome, useGame } from './useGame';
 import { useTrail, useTurn } from './useMotion';
@@ -80,8 +83,16 @@ export function App() {
    * late, so the time a handler runs is not the time of the tap.
    */
   const clickAt = useRef(0);
+  /** When the focus window closed. The second tap of a double tap lands on the page behind it, and that is not a tap on the page. */
+  const closedAt = useRef(-SAME_TAP_MS);
   useEffect(() => {
-    const note = (e: MouseEvent) => { clickAt.current = e.timeStamp; };
+    const note = (e: MouseEvent) => {
+      if (e.timeStamp - closedAt.current <= SAME_TAP_MS) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      clickAt.current = e.timeStamp;
+    };
     window.addEventListener('click', note, { capture: true });
     return () => window.removeEventListener('click', note, { capture: true });
   }, []);
@@ -124,7 +135,7 @@ export function App() {
   };
   const perform = (action: Action, title: string, area?: DOMRect) => void celebrate(game.act(action), title, area);
   /** The lead breaks one part of the boss. The last part makes the boss fall. Then the reward shows as usual. */
-  const breakPart = async (part: number, date: string, area: DOMRect) => {
+  const breakPart = async (part: number, date: string, area?: DOMRect) => {
     const boss = state.content?.boss;
     const outcome = game.act((x, c) => finishBossPart(x, part, date, c));
     if (!boss || !outcome.ok) return celebrate(outcome, boss?.parts[part] ?? '', area);
@@ -143,7 +154,7 @@ export function App() {
     await celebrate(outcome, boss.parts[part]!, area);
   };
   /** A step pays with the last one of its chapter. Until then the message names the next step. */
-  const walkStep = (id: string, step: number, date: string, area: DOMRect) => {
+  const walkStep = (id: string, step: number, date: string, area?: DOMRect) => {
     const outcome = game.act((x, c) => finishStep(x, id, step, date, c));
     if (!outcome.ok || outcome.event.type !== 'step_done') return outcome.ok ? undefined : tell(outcome.reason);
     const { event, after } = outcome;
@@ -152,7 +163,7 @@ export function App() {
     tell(`${event.quest.steps![step]}: done.${next ? ` Next: ${next.title}.` : ''}`, event.id);
   };
   /** Logs one task of the player: a quest, a step or a part of the boss. */
-  const doTask = (task: Task, date: string, area: DOMRect) => {
+  const doTask = (task: Task, date: string, area?: DOMRect) => {
     if (task.kind === 'boss') return once(() => void breakPart(task.part, date, area));
     if (task.kind === 'step') return once(() => walkStep(task.id, task.step, date, area));
     const quest = state.content?.quests.find((q) => q.id === task.id);
@@ -161,6 +172,24 @@ export function App() {
     // A finished chapter leaves the page and the next one takes its place. A row stays.
     if (quest.cadence === 'milestone') once(finish);
     else finish();
+  };
+  const focus = useFocus();
+  const focused = focus.session && state.content ? openTask(state, focus.session.task) : null;
+  const { stop: stopFocus } = focus;
+  // The task was finished on another device, or it was removed.
+  const lost = focus.session !== null && state.content !== null && focused === null;
+  useEffect(() => { if (lost) stopFocus(); }, [lost, stopFocus]);
+  const endFocus = () => {
+    stopFocus();
+    closedAt.current = clickAt.current;
+  };
+  const finishFocus = (task: Task) => {
+    endFocus();
+    // The scene plays at the row or the window of the task.
+    const place = document.querySelector(task.kind === 'quest' ? `.today [data-task="${CSS.escape(task.id)}"]` : '.today .next .finish') ?? document.querySelector('.today .next .finish');
+    const area = place ? sceneArea(place, ROW_SCENE) : undefined;
+    lastTap.current = -SAME_TAP_MS;
+    doTask(task, game.today, area && area.height > ROW_SCENE / 2 ? area : undefined);
   };
   /** An action with no XP and no scene. */
   const quiet = (action: Action, text: string) => {
@@ -318,7 +347,7 @@ export function App() {
             <Today
               key={game.today}
               state={state} content={content} events={game.events} today={game.today} pack={pack} still={still}
-              onDo={doTask} onSave={keepQuest}
+              onDo={doTask} onFocus={(task) => once(() => focus.start(task))} onSave={keepQuest}
               onFirst={(quest) => once(() => quiet((x, c) => chapterFirst(x, quest.id, c), `${quest.title} is your next chapter.`))}
             />
           )}
@@ -354,6 +383,12 @@ export function App() {
           )}
         </main>
       </div>
+      {focus.session && focused && (
+        <Focus
+          pack={pack} task={focused} session={focus.session} onLength={focus.setLength} onMore={focus.more}
+          onFinish={() => finishFocus(focus.session!.task)} onStop={endFocus}
+        />
+      )}
       <div className="notices" role="status">
         {notices.map((notice) => <NoticeLine key={notice.id} notice={notice} waiting={scene} onEnd={dismiss} onUndo={takeBack} />)}
       </div>
