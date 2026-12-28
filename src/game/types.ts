@@ -17,7 +17,8 @@ interface EventBase { id: string; occurredAt: string; localDate: string }
 /** Events carry a copy of the quest, boss, reward or badge, so a later edit cannot change history. */
 export type GameEvent = EventBase &
   (
-    | { type: 'quest_done'; quest: Quest }
+    /** `late` marks a quest that the player logged one day after its own date. */
+    | { type: 'quest_done'; quest: Quest; late?: true }
     /** `step` is the place in `quest.steps`. The last open step finishes the chapter. */
     | { type: 'step_done'; quest: Quest; step: number }
     | { type: 'boss_part_done'; boss: Boss; part: number }

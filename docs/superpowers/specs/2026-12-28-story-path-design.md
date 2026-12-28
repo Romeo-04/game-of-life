@@ -49,6 +49,7 @@ boss with the same weight.
 | The order of the chapters | the order of `Content.quests`; event `quest_first { questId }` moves one to the front |
 | The next step | `nextStep(state)` in `src/game/path.ts`; computed, never saved |
 | The mission | `GameState.plan`; computed, unless a `day_planned` event of the same day replaces it |
+| A quest logged for yesterday | `quest_done` with `late: true`; it counts for the pick from tomorrow on, so the pick stays the same during a day |
 | A running focus session | the device (`localStorage`), because it means nothing on another device |
 
 **The other shape that lost:** a `Goal` object that owns chapters, which own steps. It reads well, but every goal

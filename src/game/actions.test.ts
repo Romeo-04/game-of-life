@@ -16,7 +16,7 @@ const reason = (r: Result) => (r.ok ? 'accepted' : r.reason);
 test('an accepted action makes an event with the time, the date and a copy of the quest', () => {
   expect(finishQuest(start, read, '2027-03-09', C)).toEqual({
     ok: true,
-    event: { id: 'new', occurredAt: C.now, localDate: '2027-03-09', type: 'quest_done', quest: read },
+    event: { id: 'new', occurredAt: C.now, localDate: '2027-03-09', type: 'quest_done', quest: read, late: true },
   });
 });
 

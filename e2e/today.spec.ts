@@ -207,7 +207,10 @@ test('the panels open again after midnight', async ({ page }) => {
   await questButton(page, 'Train or walk 8,000 steps').click();
   await expect(page.getByRole('button', { name: 'Train or walk 8,000 steps is done' })).toBeVisible();
   await page.clock.fastForward('02:00');
-  await expect(questButton(page, 'Train or walk 8,000 steps')).toBeEnabled();
+  await expect(page.getByRole('button', { name: 'Train or walk 8,000 steps is done' })).toHaveCount(0);
+  // The new mission takes a quest that waited longer.
+  await expect(questButton(page, 'Message one friend')).toBeEnabled();
+  await expect(questButton(page, 'Read 20 pages')).toBeEnabled();
 });
 
 test('a new player can start with the sample', async ({ page }) => {

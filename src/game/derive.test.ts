@@ -182,6 +182,13 @@ describe('plan for today', () => {
     events.push({ ...base(day(2)), type: 'quest_set', quest: daily('q5') });
     expect(derive(events, day(2)).plan).toEqual(['q1', 'q2', 'q3']);
   });
+
+  test('a quest that is logged for yesterday stays in the pick of today and counts from tomorrow', () => {
+    const late: GameEvent = { ...base(day(1)), type: 'quest_done', quest: daily('q1'), late: true };
+    const events = [content(day(1)), late];
+    expect(derive(events, day(2))).toMatchObject({ plan: ['q1', 'q2', 'q3'], done: [] });
+    expect(derive(events, day(3)).plan).toEqual(['q2', 'q3', 'q4']);
+  });
 });
 
 test('a new player name changes only the name, and undo gives the old one back', () => {

@@ -35,7 +35,7 @@ const content = shape<Content>({
 });
 
 const payloads: Record<GameEvent['type'], Check> = {
-  quest_done: shape<{ quest: Quest }>({ quest }),
+  quest_done: shape<{ quest: Quest; late?: true }>({ quest, late: (v) => v === undefined || v === true }),
   step_done: shape<{ quest: Quest; step: number }>({ quest, step: amount }),
   boss_part_done: shape<{ boss: Boss; part: number }>({ boss, part: amount }),
   reward_bought: shape<{ reward: Reward }>({ reward }),

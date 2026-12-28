@@ -20,7 +20,7 @@ export function finishQuest(s: GameState, quest: Quest, localDate: string, c: Cl
   if (!canLog(localDate, c)) return refuse(WRONG_DAY);
   if (localDate === c.today && s.done.includes(quest.id)) return refuse('This quest is already done.');
   if (quest.cadence === 'milestone' && quest.steps?.length) return refuse('Finish the steps of this chapter.');
-  return accept(c, { type: 'quest_done', quest }, localDate);
+  return accept(c, { type: 'quest_done', quest, ...(localDate < c.today && { late: true }) }, localDate);
 }
 
 export function finishStep(s: GameState, questId: string, step: number, localDate: string, c: Clock): Result {

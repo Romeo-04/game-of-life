@@ -107,8 +107,8 @@ export function derive(events: GameEvent[], today: string): GameState {
         questKeys.add(key);
         countDay(e.localDate);
         award(e, e.quest.stat, withBonus(e.quest.xp, streak.bonusPct));
-        // Today does not count, so the pick for today stays the same while its quests are done.
-        if (e.localDate < today) waits.set(e.quest.id, `${e.localDate} done`);
+        // What the player logs today does not count yet, so the pick stays the same during the day.
+        if (addDays(e.localDate, e.late ? 1 : 0) < today) waits.set(e.quest.id, `${e.localDate} done`);
         break;
       }
       case 'step_done': {
