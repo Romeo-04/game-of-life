@@ -3,7 +3,7 @@
 The game says what to do now. The rules compute one next step and up to three daily quests from the events,
 and the screens only show them.
 
-Status: Matches the code of the branch `feat/story-path` (2026-12-28).
+Status: Matches the code at commit b65675e
 
 ## Parts
 
