@@ -21,3 +21,14 @@ export function nextStep(s: GameState): NextStep | null {
   const part = boss?.parts.findIndex((_, i) => !s.bossPartsDone.includes(i)) ?? -1;
   return boss && part >= 0 ? { kind: 'boss', title: boss.parts[part]!, boss, part } : null;
 }
+
+/** Something to do, by its place in the game. */
+export type Task =
+  | { kind: 'quest'; id: string }
+  | { kind: 'step'; id: string; step: number }
+  | { kind: 'boss'; id: string; part: number };
+
+export function taskOf(next: NextStep): Task {
+  if (next.kind === 'boss') return { kind: 'boss', id: next.boss.id, part: next.part };
+  return next.kind === 'step' ? { kind: 'step', id: next.quest.id, step: next.step } : { kind: 'quest', id: next.quest.id };
+}

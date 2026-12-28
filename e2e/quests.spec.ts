@@ -41,13 +41,15 @@ test('the XP sizes follow how often a quest repeats', async ({ page }) => {
   await openQuests(page);
   await page.getByRole('button', { name: 'Add quest' }).click();
   await form(page).getByLabel('What will you do?').fill('Run a first race');
-  await form(page).getByRole('radio', { name: 'One time' }).check();
+  await form(page).getByRole('radio', { name: 'Chapter' }).check();
   await expect(form(page).getByRole('radio', { name: /^\+/ })).toHaveCount(3);
   await form(page).getByRole('radio', { name: '+300' }).check();
   await form(page).getByRole('button', { name: 'Add quest' }).click();
-  await expect(group(page, 'One time')).toContainText('Run a first race');
+  await expect(group(page, 'Story path')).toContainText('Run a first race');
   await goToday(page);
-  await expect(questButton(page, 'Run a first race')).toBeVisible();
+  // Another chapter comes first, so this one waits.
+  await page.getByText('Later on your path (1)').click();
+  await expect(page.getByRole('button', { name: 'Do Run a first race now' })).toBeVisible();
 });
 
 test('a quest needs a name, and the form stays open', async ({ page }) => {

@@ -10,7 +10,7 @@ export const SAMPLE: Content = {
     { id: 'reach-out', title: 'Message one friend', stat: 'CHA', xp: 10, cadence: 'daily' },
     { id: 'study', title: 'Finish one course chapter', stat: 'INT', xp: 20, cadence: 'daily' },
     { id: 'demo', title: 'Build a small working demo', stat: 'INT', xp: 150, cadence: 'weekly' },
-    { id: 'first-guide', title: 'Write your first guide', stat: 'CHA', xp: 200, cadence: 'milestone' },
+    { id: 'first-guide', title: 'Write your first guide', stat: 'CHA', xp: 200, cadence: 'milestone', steps: ['Choose one topic', 'List five questions', 'Answer them in plain words', 'Share the guide'] },
   ],
   boss: { id: 'big-project', title: 'Ship the Big Project', stat: 'INT', xp: 600, parts: ['Plan', 'Build', 'Test', 'Polish', 'Ship'] },
   rewards: [

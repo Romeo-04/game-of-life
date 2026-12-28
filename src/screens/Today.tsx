@@ -4,10 +4,14 @@ import { BossArena } from '../boss/BossArena';
 import { addDays } from '../game/dates';
 import { derive, withBonus } from '../game/derive';
 import { ARC_FROM_LEVEL, levelProgress } from '../game/levels';
-import { type Cadence, type Content, type GameEvent, type GameState, type Quest, STATS } from '../game/types';
+import type { QuestDraft } from '../game/actions';
+import { chaptersOf, nextStep, type Task } from '../game/path';
+import { type Content, type GameEvent, type GameState, type Quest, STATS } from '../game/types';
 import { ROW_SCENE, sceneArea } from './area';
 import { Icon } from './icons';
-import { CADENCE_NAMES, STAT_NAMES } from './names';
+import { STAT_NAMES } from './names';
+import { NextStep } from './NextStep';
+import { QuestForm } from './QuestForm';
 import { Switch } from './Switch';
 import { Window } from './Window';
 
@@ -18,8 +22,10 @@ interface Props {
   today: string;
   pack: ArcPack;
   still: boolean;
-  onFinish(quest: Quest, date: string, area: DOMRect): void;
-  onBreak(part: number, date: string, area: DOMRect): void;
+  onDo(task: Task, date: string, area: DOMRect): void;
+  /** Makes a later chapter the next one. */
+  onFirst(quest: Quest): void;
+  onSave(draft: QuestDraft): string | null;
 }
 
 export function Today(props: Props) {
@@ -28,44 +34,68 @@ export function Today(props: Props) {
   const date = late ? addDays(today, -1) : today;
   const day = useMemo(() => (late ? derive(events, date) : state), [late, events, date, state]);
 
-  const daily = state.plan.flatMap((id) => content.quests.find((q) => q.id === id) ?? []);
+  const [cut, setCut] = useState<Quest | null>(null);
+
+  const daily = (late ? day : state).plan.flatMap((id) => content.quests.find((q) => q.id === id) ?? []);
   const inked = daily.filter((q) => day.done.includes(q.id)).length;
-  const groups: [Cadence, Quest[]][] = [
-    ['daily', daily],
-    ['weekly', content.quests.filter((q) => q.cadence === 'weekly')],
-    ['milestone', content.quests.filter((q) => q.cadence === 'milestone' && !state.done.includes(q.id))],
-  ];
+  const complete = daily.length > 0 && inked === daily.length;
+  const weekly = content.quests.filter((q) => q.cadence === 'weekly');
+  const next = nextStep(state);
+  const later = chaptersOf(state).filter((q) => !state.done.includes(q.id) && !(next && next.kind !== 'boss' && next.quest.id === q.id));
   const row = (quest: Quest) => (
     <QuestRow
       key={quest.id} quest={quest} done={day.done.includes(quest.id)} xp={withBonus(quest.xp, day.streak.bonusPct)}
-      onFinish={(e) => props.onFinish(quest, date, sceneArea(e.currentTarget, ROW_SCENE))}
+      onFinish={(e) => props.onDo({ kind: 'quest', id: quest.id }, date, sceneArea(e.currentTarget, ROW_SCENE))}
     />
   );
 
   return (
     <div className="today">
-      <h1 className="tagline">{pack.tagline.map((line) => <span key={line}>{line} </span>)}</h1>
+      <div className="lead-side">
+        <h1 className="tagline">{pack.tagline.map((line) => <span key={line}>{line} </span>)}</h1>
+        <NextStep
+          state={state} bonusPct={day.streak.bonusPct}
+          onDo={(task, area) => props.onDo(task, date, area)} onCut={setCut}
+        />
+      </div>
       <Status state={state} name={content.playerName} />
       <Window id="quest-title" title="Quests" icon="quests" className="quests" note={<p className="win-note"><b>{inked}</b> / {daily.length} daily done</p>}>
         <div className="quest-tools">
           <Switch label="Log quests for" options={['Today', 'Yesterday']} value={late ? 'Yesterday' : 'Today'} onChange={(v) => setLate(v === 'Yesterday')} />
           <a className="text-button" href="#quests">Change quests</a>
         </div>
-        {groups.map(([cadence, quests]) => (cadence === 'daily' || quests.length > 0) && (
-          <div key={cadence} className="quest-group">
-            <p className="group" id={`today-${cadence}`}>{CADENCE_NAMES[cadence]}</p>
-            {quests.length > 0
-              ? <ol className="quest-list" aria-labelledby={`today-${cadence}`}>{quests.map(row)}</ol>
-              : <p className="empty">No quests for today. Use “Change quests” to add or choose some.</p>}
-          </div>
-        ))}
+        <p className="group" id="today-daily">Daily mission</p>
+        {daily.length > 0
+          ? <ol className="quest-list" aria-labelledby="today-daily">{daily.map(row)}</ol>
+          : <p className="empty">No quests for today. Use “Change quests” to add or choose some.</p>}
+        {complete && <p className="mission-done"><Icon name="crown" />Mission complete. {late ? 'Yesterday is logged.' : 'The next one comes tomorrow.'}</p>}
+        {weekly.length > 0 && (
+          <>
+            <p className="group" id="today-weekly">Weekly</p>
+            <ol className="quest-list" aria-labelledby="today-weekly">{weekly.map(row)}</ol>
+          </>
+        )}
+        {later.length > 0 && (
+          <details className="later">
+            <summary>Later on your path ({later.length})</summary>
+            <ol className="quest-list">
+              {later.map((quest) => (
+                <li key={quest.id} data-stat={quest.stat}>
+                  <h3>{quest.title}</h3>
+                  <button type="button" className="text-button" aria-label={`Do ${quest.title} now`} onClick={() => props.onFirst(quest)}>Do this now</button>
+                </li>
+              ))}
+            </ol>
+          </details>
+        )}
       </Window>
       {content.boss && (
         <BossArena
           boss={content.boss} done={state.bossPartsDone} xp={withBonus(content.boss.xp, day.streak.bonusPct)} still={still}
-          onBreak={(part, area) => props.onBreak(part, date, area)}
+          onBreak={(part, area) => props.onDo({ kind: 'boss', id: content.boss!.id, part }, date, area)}
         />
       )}
+      {cut && <QuestForm quest={cut} done={state.stepsDone[cut.id]} onSave={props.onSave} onClose={() => setCut(null)} />}
     </div>
   );
 }

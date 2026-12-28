@@ -3,8 +3,9 @@ import type { ArcPack, SceneData } from '../arcs/contract';
 import { type BossData, loadBoss } from '../boss/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
 import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
-import { type BadgeDraft, type BossDraft, buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, type RewardDraft, saveBadges, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll } from '../game/actions';
+import { type BadgeDraft, type BossDraft, buyReward, claimBadge, chapterFirst, finishBossPart, finishQuest, finishStep, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, type RewardDraft, saveBadges, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll } from '../game/actions';
 import { PLAN_SIZE } from '../game/derive';
+import { nextStep, type Task } from '../game/path';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
 import { FileButton } from '../screens/FileButton';
 import { Icon, NAV_ICONS } from '../screens/icons';
@@ -140,6 +141,26 @@ export function App() {
       setScene(false);
     }
     await celebrate(outcome, boss.parts[part]!, area);
+  };
+  /** A step pays with the last one of its chapter. Until then the message names the next step. */
+  const walkStep = (id: string, step: number, date: string, area: DOMRect) => {
+    const outcome = game.act((x, c) => finishStep(x, id, step, date, c));
+    if (!outcome.ok || outcome.event.type !== 'step_done') return outcome.ok ? undefined : tell(outcome.reason);
+    const { event, after } = outcome;
+    if (after.awards[event.id]) return void celebrate(outcome, event.quest.title, area);
+    const next = nextStep(after);
+    tell(`${event.quest.steps![step]}: done.${next ? ` Next: ${next.title}.` : ''}`, event.id);
+  };
+  /** Logs one task of the player: a quest, a step or a part of the boss. */
+  const doTask = (task: Task, date: string, area: DOMRect) => {
+    if (task.kind === 'boss') return once(() => void breakPart(task.part, date, area));
+    if (task.kind === 'step') return once(() => walkStep(task.id, task.step, date, area));
+    const quest = state.content?.quests.find((q) => q.id === task.id);
+    if (!quest) return;
+    const finish = () => perform((x, c) => finishQuest(x, quest, date, c), quest.title, area);
+    // A finished chapter leaves the page and the next one takes its place. A row stays.
+    if (quest.cadence === 'milestone') once(finish);
+    else finish();
   };
   /** An action with no XP and no scene. */
   const quiet = (action: Action, text: string) => {
@@ -297,13 +318,8 @@ export function App() {
             <Today
               key={game.today}
               state={state} content={content} events={game.events} today={game.today} pack={pack} still={still}
-              onFinish={(quest, date, area) => {
-                const finish = () => perform((x, c) => finishQuest(x, quest, date, c), quest.title, area);
-                // A finished milestone leaves the page and the next one takes its place.
-                if (quest.cadence === 'milestone') once(finish);
-                else finish();
-              }}
-              onBreak={(part, date, area) => once(() => void breakPart(part, date, area))}
+              onDo={doTask} onSave={keepQuest}
+              onFirst={(quest) => once(() => quiet((x, c) => chapterFirst(x, quest.id, c), `${quest.title} is your next chapter.`))}
             />
           )}
           {content && screen === 'Quests' && (

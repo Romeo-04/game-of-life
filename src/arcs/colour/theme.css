@@ -51,7 +51,7 @@
 [data-arc='colour'] .quest-form::backdrop { background: #14192b80; }
 [data-look='colour'] .boss { --neon: #c8102e40; }
 /* Titles in a leaning serif. Quest names stay upright, so they read fast. */
-[data-look='colour'] :is(.tagline, .screen-head h1, .message h1, .win-tab, .boss-view h2, .quest-form h2, .reward h3, .arc h3, .badge h3) { font-style: italic; font-weight: 700; text-transform: none; letter-spacing: -0.015em; }
+[data-look='colour'] :is(.tagline, .screen-head h1, .message h1, .win-tab, .boss-view h2, .quest-form h2, .next-task, .reward h3, .arc h3, .badge h3) { font-style: italic; font-weight: 700; text-transform: none; letter-spacing: -0.015em; }
 [data-look='colour'] :is(.total, .stat-level, .reward-price, .arc-number) { font-style: italic; font-weight: 700; }
 /* There is no dark shadow on paper, so words over the art are ringed with the page colour. */
 [data-look='colour'] :is(.tagline, .tagline span:last-child, .screen-head h1, .screen-head h1 span, .screen-head p) { text-shadow: 0 0 2px var(--page), 0 0 4px var(--page), 0 0 10px var(--page), 0 0 24px var(--page); }

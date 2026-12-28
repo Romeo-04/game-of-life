@@ -19,7 +19,7 @@
 }
 
 /* Heavy capitals, printed with the red plate a little off. */
-[data-look='red'] :is(.tagline, .screen-head h1, .message h1, .win-tab, .boss-view h2, .quest-form h2, .reward h3, .arc h3, .badge h3, .group, .finish, .total, .stat-level, .reward-price, .arc-number, .status-name strong, .brand strong) { font-weight: 900; letter-spacing: 0.01em; }
+[data-look='red'] :is(.tagline, .screen-head h1, .message h1, .win-tab, .boss-view h2, .quest-form h2, .next-task, .reward h3, .arc h3, .badge h3, .group, .finish, .total, .stat-level, .reward-price, .arc-number, .status-name strong, .brand strong) { font-weight: 900; letter-spacing: 0.01em; }
 [data-look='red'] .tagline { text-shadow: 4px 4px 0 #8e0f08; }
 [data-look='red'] .tagline span:last-child { text-shadow: 4px 4px 0 var(--page), -2px 2px 0 var(--ink); }
 

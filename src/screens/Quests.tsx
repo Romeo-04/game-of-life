@@ -10,11 +10,12 @@ import { QuestForm } from './QuestForm';
 import { Window } from './Window';
 
 const NOTES: Record<Cadence, string> = {
-  daily: `Choose up to ${PLAN_SIZE} for Today.`,
+  daily: `The game picks ${PLAN_SIZE} for you each day. Tick others to change today.`,
   weekly: 'Always on Today. Each one counts once a week.',
-  milestone: 'On Today until you finish it.',
+  milestone: 'Chapters, in order. The first open one gives your next step. The boss is the end of the path.',
 };
-const ICONS: Record<Cadence, IconName> = { daily: 'today', weekly: 'calendar', milestone: 'star' };
+const TITLES: Record<Cadence, string> = { ...CADENCE_NAMES, milestone: 'Story path' };
+const ICONS: Record<Cadence, IconName> = { daily: 'today', weekly: 'calendar', milestone: 'story' };
 
 interface Props {
   state: GameState;
@@ -64,7 +65,7 @@ export function Quests({ state, content, pack, onSave, onRemove, onBoss, onPlan 
         {(Object.keys(NOTES) as Cadence[]).map((cadence) => {
           const quests = content.quests.filter((q) => q.cadence === cadence);
           return (
-            <Window key={cadence} id={`group-${cadence}`} title={CADENCE_NAMES[cadence]} icon={ICONS[cadence]} className={`quest-group ${cadence}-group`}>
+            <Window key={cadence} id={`group-${cadence}`} title={TITLES[cadence]} icon={ICONS[cadence]} className={`quest-group ${cadence}-group`}>
               <p className="group-note">{note(cadence)}</p>
               {quests.length === 0 && <p className="empty">No quests here yet.</p>}
               <ul className="quest-list">
@@ -76,7 +77,7 @@ export function Quests({ state, content, pack, onSave, onRemove, onBoss, onPlan 
                       <img src={pack.art.panels[quest.stat]} alt="" />
                       <div className="quest-line">
                         <h3>{quest.title}</h3>
-                        <p>{quest.stat} {STAT_NAMES[quest.stat]} <b>+{quest.xp} XP</b>{done && ' / done'}</p>
+                        <p>{quest.stat} {STAT_NAMES[quest.stat]} <b>+{quest.xp} XP</b>{done ? ' / done' : quest.steps && ` / ${state.stepsDone[quest.id]?.length ?? 0} of ${quest.steps.length} steps`}</p>
                       </div>
                       {cadence === 'daily' && (
                         <label className="check">
@@ -97,7 +98,7 @@ export function Quests({ state, content, pack, onSave, onRemove, onBoss, onPlan 
         })}
       </div>
       {bossOpen !== undefined && <BossForm boss={bossOpen} done={bossOpen ? state.bossPartsDone : []} onSave={onBoss} onClose={() => setBossOpen(undefined)} />}
-      {open !== undefined && <QuestForm quest={open} onSave={onSave} onClose={() => setOpen(undefined)} />}
+      {open !== undefined && <QuestForm quest={open} done={open ? state.stepsDone[open.id] : undefined} onSave={onSave} onClose={() => setOpen(undefined)} />}
     </>
   );
 }
