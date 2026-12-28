@@ -3,28 +3,25 @@ import type { ArcPack, SceneData } from '../arcs/contract';
 import { type BossData, loadBoss } from '../boss/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
 import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
-import { type BadgeDraft, type BossDraft, buyReward, claimBadge, chapterFirst, finishBossPart, finishQuest, finishStep, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, type RewardDraft, saveBadges, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll } from '../game/actions';
+import { type BadgeDraft, type BossDraft, buyReward, claimBadge, chapterFirst, finishBossPart, finishQuest, finishStep, type GoalDraft, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, type RewardDraft, saveBadges, saveBoss, saveQuest, saveRewards, type Result, setContent, startGame, startGoal, undo, undoAll } from '../game/actions';
 import { PLAN_SIZE } from '../game/derive';
 import { nextStep, openTask, type Task } from '../game/path';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
 import { sceneArea, ROW_SCENE } from '../screens/area';
-import { FileButton } from '../screens/FileButton';
 import { Focus } from '../screens/Focus';
 import { Icon, NAV_ICONS } from '../screens/icons';
-import { Login } from '../screens/Login';
-import { NameForm } from '../screens/NameForm';
 import { Quests } from '../screens/Quests';
 import { Scene } from '../screens/Scene';
 import { Settings } from '../screens/Settings';
 import { Shop } from '../screens/Shop';
 import { Story } from '../screens/Story';
 import { Today } from '../screens/Today';
-import { Window } from '../screens/Window';
+import { Welcome } from '../screens/Welcome';
 import { Stage, type StageHandle } from '../stage/Stage';
 import { clock } from './clock';
 import { coinFlight, useRoll } from './coins';
 import { hasSeen, markSeen } from './seen';
-import { type AccountState, type SyncState, useAccount, useSync } from './useAccount';
+import { useAccount, useSync } from './useAccount';
 import { usePanels } from './panels';
 import { useFocus } from './useFocus';
 import { loadLook, useArc } from './useArc';
@@ -271,15 +268,8 @@ export function App() {
     return 'Game content imported.';
   });
   const sampleGame = isSampleGame(game.events);
-  /** Starts the player's own game, or gives it a new name. The answer is the problem, if there is one. */
-  const nameGame = async (name: string): Promise<string | null> => {
-    if (state.content && !sampleGame) {
-      const outcome = game.act((x, c) => namePlayer(x, name, c));
-      if (!outcome.ok) return outcome.reason;
-      tell(`Your name is now ${outcome.after.content?.playerName}.`, outcome.event.id);
-      return null;
-    }
-    const result = startGame(name, SAMPLE, clock());
+  /** Opens the player's own game on Today. The answer is the problem, if there is one. */
+  const begin = async (result: Result, text: string): Promise<string | null> => {
     if (!result.ok) return result.reason;
     if (isSampleGame([result.event])) return 'This is the name of the sample player. Choose another one.';
     try {
@@ -288,8 +278,19 @@ export function App() {
       return 'This device could not save the game. Nothing was changed.';
     }
     window.location.hash = hashOf('Today');
-    tell('Your game starts now. Open Quests to make the quests your own.');
+    tell(text);
     return null;
+  };
+  const startWithGoal = (draft: GoalDraft) => begin(startGoal(draft, SAMPLE, clock()), 'Your game starts now. Do your next step.');
+  /** Starts the player's own game with the example quests, or gives the game a new name. */
+  const nameGame = async (name: string): Promise<string | null> => {
+    if (state.content && !sampleGame) {
+      const outcome = game.act((x, c) => namePlayer(x, name, c));
+      if (!outcome.ok) return outcome.reason;
+      tell(`Your name is now ${outcome.after.content?.playerName}.`, outcome.event.id);
+      return null;
+    }
+    return begin(startGame(name, SAMPLE, clock()), 'Your game starts now. Open Quests to make the quests your own.');
   };
   const exportFile = () => {
     const link = document.createElement('a');
@@ -339,7 +340,7 @@ export function App() {
           {!content && (
             <Welcome
               account={account} sync={sync} onMove={() => void moveGame()}
-              onName={nameGame} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup}
+              onName={nameGame} onGoal={startWithGoal} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup}
             />
           )}
           {content && screen === 'Today' && (
@@ -453,44 +454,4 @@ function NoticeLine({ notice, waiting, onEnd, onUndo }: NoticeLineProps) {
 
 function Message({ title, text }: { title: string; text: string }) {
   return <main className="message"><div className="win"><h1>{title}</h1><p>{text}</p></div></main>;
-}
-
-interface WelcomeProps {
-  account: AccountState;
-  sync: SyncState;
-  onMove(): void;
-  onName(name: string): Promise<string | null>;
-  onSample(): void;
-  onContent(text: string): void;
-  onBackup(text: string): void;
-}
-
-function Welcome({ account, sync, onMove, onName, onSample, onContent, onBackup }: WelcomeProps) {
-  const { player } = account;
-  // Right after a login the game of the account is still on its way.
-  if (player && (sync.status === 'waiting' || (sync.status === 'login-needed' && account.user))) {
-    return <section className="welcome"><div className="win welcome-copy"><p role="status">Getting your game from your account…</p></div></section>;
-  }
-  return (
-    <section className="welcome" aria-labelledby="welcome-title">
-      <h1 id="welcome-title" className="tagline">Your life. <span>In ink.</span></h1>
-      <Window id="new-game" title="New game" icon="star" className="welcome-copy">
-        <p>Finish real tasks. Level up four stats. Spend the coins on real rewards.</p>
-        {player && <p>Logged in as {player.email}. Your account has no game yet.</p>}
-        {sync.movable.length > 0 && <div className="row"><button type="button" className="finish-small" onClick={onMove}>Move the game on this device into my account</button></div>}
-        <NameForm action="Start my game" main onName={onName} />
-        <div className="row">
-          {!player && <button type="button" className="finish-small" onClick={onSample}>Play with the sample</button>}
-          <FileButton label="Import game content" onFile={onContent} />
-          <FileButton label="Import a backup" onFile={onBackup} />
-        </div>
-        {account.enabled && !player && (
-          <details className="welcome-login">
-            <summary>Playing on another device? Log in</summary>
-            <Login onSignIn={account.signIn} />
-          </details>
-        )}
-      </Window>
-    </section>
-  );
 }

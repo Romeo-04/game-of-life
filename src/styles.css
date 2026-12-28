@@ -336,9 +336,9 @@ input[type='checkbox']:disabled:checked { background: var(--hair); }
 .quest-form::backdrop { background: #000000b8; }
 .quest-form form { display: grid; gap: 20px; }
 .quest-form h2 { display: flex; align-items: center; width: max-content; max-width: calc(100% + 24px); min-height: 50px; margin: 0 0 0 -24px; padding: 0 44px 0 24px; background: linear-gradient(90deg, color-mix(in srgb, #fff 18%, var(--edge)), var(--edge)); color: var(--on-edge); font-size: 28px; line-height: 1; letter-spacing: 0.06em; clip-path: polygon(0 0, 100% 0, calc(100% - 22px) 100%, 0 100%); }
-.quest-form .switch { gap: 8px; border: 0; background: none; }
-.quest-form .switch span { border: 1px solid var(--rule); background: var(--shade); }
-.quest-form .switch :checked + span { border-color: var(--edge); background: var(--edge); color: var(--on-edge); box-shadow: none; }
+:is(.quest-form, .new-game) .switch { gap: 8px; border: 0; background: none; }
+:is(.quest-form, .new-game) .switch span { border: 1px solid var(--rule); background: var(--shade); }
+:is(.quest-form, .new-game) .switch :checked + span { border-color: var(--edge); background: var(--edge); color: var(--on-edge); box-shadow: none; }
 .form-end { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 12px; margin-top: 4px; }
 .part-lines, .reward-lines, .badge-lines { margin: 0; padding: 0; border: 0; }
 .part-lines input { min-height: 46px; }
@@ -382,9 +382,18 @@ body:has(.focus[open]) .game .scene-ambient { display: none; }
 .welcome-copy { grid-area: copy; display: grid; gap: 16px; }
 .welcome-copy .win-head { margin-bottom: 0; }
 .welcome-copy > p { font-size: 20px; text-wrap: pretty; }
-.welcome-login summary { padding: 12px 0; text-wrap: balance; color: var(--edge); font: 700 16px/1.25 var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer; }
-.welcome-login summary::marker { color: var(--edge); }
-.welcome-login[open] summary { margin-bottom: 8px; }
+.menu { display: grid; gap: 12px; }
+.menu .finish { min-height: 62px; font-size: 26px; }
+.welcome-copy .group { margin: 4px 0 0; }
+.new-game { display: grid; gap: 16px; }
+.new-game .switch { display: grid; grid-template-columns: 1fr 1fr; }
+.new-game .switch legend { grid-column: 1 / -1; }
+.new-game .problem { margin-top: 0; }
+.new-game .form-end { justify-content: space-between; }
+.habits { display: grid; gap: 8px; margin: 0; padding: 0; list-style: none; }
+.habits li { padding: 0 12px; border: 1px solid var(--hair); background: linear-gradient(90deg, color-mix(in srgb, var(--si, var(--edge)) 12%, transparent), transparent 55%), var(--shade); }
+.habits .check { display: flex; color: var(--ink); font: 700 18px/1.2 var(--font-body); letter-spacing: 0; text-transform: none; }
+.fast { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; padding-top: 12px; border-top: 1px dashed var(--rule); color: var(--muted); font-size: 16px; }
 main.message { max-width: 560px; padding: 160px 20px 40px; }
 .message .win { padding: 24px; }
 .message h1 { margin-bottom: 16px; font-size: 44px; line-height: 1; }
@@ -430,7 +439,7 @@ main.message { max-width: 560px; padding: 160px 20px 40px; }
   .quest:not([data-done]):hover { border-color: color-mix(in srgb, var(--si, var(--edge)) 60%, transparent); }
   .finish:enabled:hover, a.finish:hover { filter: brightness(1.12); }
   .finish-small:enabled:hover, label.finish-small:hover, .notice button:enabled:hover, .stage-skip:hover { border-color: var(--edge); background: color-mix(in srgb, var(--edge) 16%, var(--shade)); }
-  .text-button:hover, .later summary:hover, .welcome-login summary:hover { text-decoration: underline; }
+  .text-button:hover, .later summary:hover { text-decoration: underline; }
   .quest-start:hover .quest-box { background: var(--si, var(--edge)); color: var(--deep); }
 }
 

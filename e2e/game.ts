@@ -54,6 +54,13 @@ export async function go(page: Page, name: string): Promise<void> {
   await expect(link).toHaveAttribute('aria-current', 'page');
 }
 
+/** From the first screen into an own game with the example quests. */
+export async function startFast(page: Page, name: string): Promise<void> {
+  await page.getByRole('button', { name: 'New game' }).click();
+  await page.getByLabel('Your player name').fill(name);
+  await page.getByRole('button', { name: 'Start fast with example quests' }).click();
+}
+
 export const stat = (page: Page, name: Stat) => page.getByRole('group', { name: new RegExp(`^${name},`) });
 export const questButton = (page: Page, title: string) => page.getByRole('button', { name: `Finish ${title}` });
 /**

@@ -64,7 +64,7 @@ arc's own lettering on the same scale. Sizes on a 1400 px screen, then on a 390 
 | Tagline on Today and Welcome | `clamp(40px, 4.2vw, 64px)` / 34 px display |
 | Window tab | 26 px / 22 px display |
 | Focus clock | `clamp(104px, 30vw, 184px)` display |
-| The task: Next step / in Focus | 32 px / 28 px display; 40 px / 32 px in Focus |
+| The task: Next step, a question of a new game / in Focus | 32 px / 28 px display; 40 px / 32 px in Focus |
 | Player name | 34 px / 28 px display |
 | Boss name | 32 px display |
 | Big numbers: level, stat level, price | 46, 42 and 60 px / 36, 30 and 52 px display |
@@ -112,8 +112,9 @@ arc's own lettering on the same scale. Sizes on a 1400 px screen, then on a 390 
 - **Other screens.** A headline over windows. Quests: from 1044 px the short Boss, Weekly and Story
   path windows stack beside the long Daily window. Settings: two columns that fill in reading order. Shop:
   one Rewards window of item cards. Story: the Arcs window over Badges and the Weekly recap.
-- **Welcome.** The lead and the tagline on the left, the New game window on the right. One column on a
-  phone. It shows until the game has quests, so a new player sees it in First Draft.
+- **Welcome.** The lead and the tagline on the left, one window on the right. One column on a phone. The
+  window is a menu: Continue my game, New game, Play with the sample. A new game asks one question at a
+  time in that same window. It shows until the game has quests, so a new player sees it in First Draft.
 - **Focus.** The whole screen: the lead on the left, one window with the task and the clock on the right.
   On a phone the window sits at the foot, at the thumb. Nothing else shows.
 - **Messages.** Loading and the torn page show before any arc, so they use the default tokens on
