@@ -89,6 +89,11 @@ tap -> event -> saved on the device -> derive() -> screen + scene
 - **Quest sizes** (added 2026-12-17): the player picks the XP of a quest from 10, 15, 20 or 25 for a daily
   quest, 150 for a weekly quest, and 100, 200 or 300 for a milestone. An imported quest keeps its own
   size until its repeat changes.
+- **Chapter steps** (added 2026-12-28): a milestone is a chapter of the story path and can have up to 8 small
+  steps. A step pays no XP. The last step pays the XP of the chapter once. Each step counts as activity
+  for the streak, as a boss part does.
+- **Daily mission** (added 2026-12-28): the game picks the three daily quests that waited longest. A choice
+  of the player counts for that day only. See `2026-12-28-story-path-design.md`.
 - **Boss:** its XP arrives when the last part is done, with that day's bonus. The player picks 500, 600, 800
   or 1,000 XP and writes 2 to 5 parts, one for each slab of the art (added 2026-12-20). An imported boss
   keeps its own size and number of parts.
@@ -101,8 +106,8 @@ tap -> event -> saved on the device -> derive() -> screen + scene
 
 | Screen | Purpose |
 |---|---|
-| Today | Status (level, arc, four stats), the quests of the day as rows (up to three chosen daily quests, then the weekly and one-time quests), the boss. One tap finishes a quest. Undo stays for 10 seconds. |
-| Quests | The boss and every quest in one place: add, edit, remove, and choose up to three daily quests for Today. Undo stays for 10 seconds. Added 2026-12-17, the boss 2026-12-20. |
+| Today | Status (level, arc, four stats), the next step of the path (added 2026-12-28), the quests of the day as rows (the daily mission, then the weekly quests), the chapters that come later, the boss. Start opens one task with a timer. One tap finishes a quest. Undo stays for 10 seconds. |
+| Quests | The boss and every quest in one place: add, edit, remove, and choose up to three daily quests for Today. The one-time quests are the story path, in order, and each can have steps (2026-12-28). Undo stays for 10 seconds. Added 2026-12-17, the boss 2026-12-20. |
 | Shop | Rewards as collectible panels. Says how many coins are missing. Sets the rewards, and says when they can change next (added 2026-12-21). |
 | Story | Arc gallery (locked arcs are black panels), badges, weekly recap that can be copied as text. Sets the badges (added 2026-12-22). |
 | Settings | Login, player name, import content, export a backup, replay scenes, reduce motion. |

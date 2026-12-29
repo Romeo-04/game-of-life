@@ -1,5 +1,5 @@
 import { addDays, isDate } from './dates';
-import { type Badge, type Boss, type Cadence, type Content, type GameEvent, type GameState, type Quest, type Reward, STATS } from './types';
+import { type Badge, type Boss, type Cadence, type Content, type GameEvent, type GameState, type Quest, type Reward, type Stat, STATS } from './types';
 
 export type Result = { ok: true; event: GameEvent } | { ok: false; reason: string };
 /** The only place where an action gets the time and a new id, so the rules stay testable. */
@@ -19,7 +19,16 @@ const WRONG_DAY = 'You can log for today or yesterday.';
 export function finishQuest(s: GameState, quest: Quest, localDate: string, c: Clock): Result {
   if (!canLog(localDate, c)) return refuse(WRONG_DAY);
   if (localDate === c.today && s.done.includes(quest.id)) return refuse('This quest is already done.');
-  return accept(c, { type: 'quest_done', quest }, localDate);
+  if (quest.cadence === 'milestone' && quest.steps?.length) return refuse('Finish the steps of this chapter.');
+  return accept(c, { type: 'quest_done', quest, ...(localDate < c.today && { late: true }) }, localDate);
+}
+
+export function finishStep(s: GameState, questId: string, step: number, localDate: string, c: Clock): Result {
+  if (!canLog(localDate, c)) return refuse(WRONG_DAY);
+  const quest = s.content?.quests.find((q) => q.id === questId);
+  if (!quest?.steps?.[step]) return refuse('This step was removed.');
+  if (s.done.includes(questId) || s.stepsDone[questId]?.includes(step)) return refuse('This step is already done.');
+  return accept(c, { type: 'step_done', quest, step }, localDate);
 }
 
 export function finishBossPart(s: GameState, part: number, localDate: string, c: Clock): Result {
@@ -104,7 +113,29 @@ export function saveQuest(s: GameState, draft: QuestDraft, c: Clock): Result {
   const { stat, xp, cadence } = draft;
   const sameSize = old?.xp === xp && old.cadence === cadence;
   if (!sameSize && !QUEST_XP[cadence].includes(xp)) return refuse('Choose one of the XP sizes.');
-  return accept(c, { type: 'quest_set', quest: { id: draft.id ?? c.newId(), title, stat, xp, cadence } });
+  const steps = cadence === 'milestone' ? (draft.steps ?? []).map(clean).filter(Boolean) : [];
+  const problem = stepsProblem(steps, old?.steps ?? []);
+  if (problem) return refuse(problem);
+  const done = (old && s.stepsDone[old.id]) ?? [];
+  if (done.some((i) => steps[i] !== clean(old!.steps![i]!))) return refuse('A finished step cannot change.');
+  if (done.length > 0 && steps.length <= done.length && !s.done.includes(old!.id)) return refuse('Leave at least one step to finish.');
+  return accept(c, { type: 'quest_set', quest: { id: draft.id ?? c.newId(), title, stat, xp, cadence, ...(steps.length > 0 && { steps }) } });
+}
+
+export const MAX_STEPS = 8;
+
+/** An imported chapter can have more steps, and longer ones. */
+function stepsProblem(steps: string[], old: string[]): string | null {
+  const most = Math.max(MAX_STEPS, old.length);
+  if (steps.length > most) return `Use at most ${most} steps.`;
+  if (steps.some((step) => step.length > TITLE_MAX && !old.includes(step))) return `Use at most ${TITLE_MAX} characters for a step.`;
+  return new Set(steps.map((step) => step.toLowerCase())).size < steps.length ? 'Give each step its own name.' : null;
+}
+
+/** Makes this chapter the next one on the path. */
+export function chapterFirst(s: GameState, questId: string, c: Clock): Result {
+  if (!s.content?.quests.some((q) => q.id === questId && q.cadence === 'milestone')) return refuse(QUEST_GONE);
+  return accept(c, { type: 'quest_first', questId });
 }
 
 export function removeQuest(s: GameState, questId: string, c: Clock): Result {
@@ -146,6 +177,60 @@ export function saveBoss(s: GameState, draft: BossDraft, c: Clock): Result {
   const { stat, xp } = draft;
   if (xp !== old?.xp && !BOSS_XP.includes(xp)) return refuse('Choose one of the XP sizes.');
   return accept(c, { type: 'boss_set', boss: { id: draft.id ?? c.newId(), title, stat, xp, parts } });
+}
+
+/** What a new player answers. Empty lines do not count. */
+export interface GoalDraft {
+  name: string;
+  /** The big goal. It becomes the boss at the end of the path. */
+  goal: string;
+  stat: Stat;
+  /** The way to the goal, in order. */
+  chapters: string[];
+  /** The small steps of the first chapter. */
+  steps: string[];
+  /** The ids of the daily quests that the player wants. */
+  habits: string[];
+}
+export const GOAL_PAGES = ['name', 'goal', 'chapters', 'steps', 'habits'] as const;
+export type GoalPage = (typeof GOAL_PAGES)[number];
+export const MAX_CHAPTERS = 5;
+/** The last push after the chapters. The player can change the parts later. */
+const LAST_PUSH = ['Get ready', 'Do it', 'Check it', 'Finish it'];
+const lines = (texts: string[]) => texts.map(clean).filter(Boolean);
+
+/** What is wrong with the answer on this page, or `null`. */
+export function goalProblem(d: GoalDraft, page: GoalPage): string | null {
+  const chapters = lines(d.chapters);
+  switch (page) {
+    case 'name': return nameProblem(clean(d.name));
+    case 'goal':
+      if (!clean(d.goal)) return 'Write one goal. You can change it later.';
+      return clean(d.goal).length > BOSS_TITLE_MAX ? `Use at most ${BOSS_TITLE_MAX} characters for the goal.` : null;
+    case 'chapters':
+      if (chapters.length === 0) return 'Write at least one chapter.';
+      if (chapters.length > MAX_CHAPTERS) return `Use at most ${MAX_CHAPTERS} chapters.`;
+      if (chapters.some((title) => title.length > TITLE_MAX)) return `Use at most ${TITLE_MAX} characters for a chapter.`;
+      return new Set(chapters.map((title) => title.toLowerCase())).size < chapters.length ? 'Give each chapter its own name.' : null;
+    case 'steps': return stepsProblem(lines(d.steps), []);
+    case 'habits': return null;
+  }
+}
+
+/** The player's own game with a path to their goal. `base` gives the daily quests to choose from, the rewards and the badges. */
+export function startGoal(d: GoalDraft, base: Content, c: Clock): Result {
+  for (const page of GOAL_PAGES) {
+    const problem = goalProblem(d, page);
+    if (problem) return refuse(problem);
+  }
+  const { stat } = d;
+  const steps = lines(d.steps);
+  const chapters = lines(d.chapters).map((title, i): Quest => ({
+    id: c.newId(), title, stat, xp: QUEST_XP.milestone[0]!, cadence: 'milestone', ...(i === 0 && steps.length > 0 && { steps }),
+  }));
+  const habits = base.quests.filter((q) => q.cadence === 'daily' && d.habits.includes(q.id));
+  const boss: Boss = { id: c.newId(), title: clean(d.goal), stat, xp: BOSS_XP[0]!, parts: LAST_PUSH };
+  return accept(c, { type: 'content_set', content: { ...base, playerName: clean(d.name), quests: [...habits, ...chapters], boss } });
 }
 
 export function undo(eventId: string, c: Clock): Result {

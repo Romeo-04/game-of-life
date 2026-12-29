@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test';
 import { ARC_FROM_LEVEL, levelFor } from '../src/game/levels';
 import { type GameEvent, type Stat, STATS } from '../src/game/types';
-import { questButton, stat, TODAY } from './game';
+import { questButton, startFast, stat, TODAY } from './game';
 
 /** `RECORD=1 npm run e2e -- run` keeps a video and a frame from the middle of each awakening in `test-results/`. */
 const RECORD = Boolean(process.env.RECORD);
@@ -66,8 +66,7 @@ test('a player goes from total level 4 to 30 and sees each awakening once, to it
 
   await page.clock.install({ time: new Date(`${TODAY}T10:00:00+09:00`) });
   await page.goto('./');
-  await page.getByLabel('Your player name').fill('Juno Reyes');
-  await page.getByRole('button', { name: 'Start my game' }).click();
+  await startFast(page, 'Juno Reyes');
   await expect(page.getByLabel('Total level 4', { exact: true })).toBeVisible();
   await expect(page.getByRole('heading', { name: TAGLINES.draft })).toBeVisible();
   expect(await look(page)).toBe('draft');

@@ -63,6 +63,8 @@ arc's own lettering on the same scale. Sizes on a 1400 px screen, then on a 390 
 | Screen headline (`h1`) | `clamp(44px, 5vw, 76px)` / 44 px display |
 | Tagline on Today and Welcome | `clamp(40px, 4.2vw, 64px)` / 34 px display |
 | Window tab | 26 px / 22 px display |
+| Focus clock | `clamp(104px, 30vw, 184px)` display |
+| The task: Next step, a question of a new game / in Focus | 32 px / 28 px display; 40 px / 32 px in Focus |
 | Player name | 34 px / 28 px display |
 | Boss name | 32 px display |
 | Big numbers: level, stat level, price | 46, 42 and 60 px / 36, 30 and 52 px display |
@@ -100,17 +102,21 @@ arc's own lettering on the same scale. Sizes on a 1400 px screen, then on a 390 
   label hides. Below 900 px the bar is 56 px and the screens move to a fixed bottom bar of 66 px plus
   the safe area. Below 375 px the brand word drops to 20 px, and below 360 px only the mark is left (the
   word stays for screen readers), so the streak and the coins always fit.
-- **Today.** Above 1180 px, three columns: the lead in the arc's world (`1fr`), Status and Boss (350 px),
-  and Quests (480 px). At 1400 × 900 every button of Today shows without scrolling. From 761 to 1180 px,
-  two columns: the world, then Status, Quests and Boss; where the bottom bar shows (761 to 900 px), the
-  tagline sits 98 px above the foot, clear of it. On a phone, one column: Status, Quests, Boss,
-  with the lead behind the Status window on the right and the first Finish button without scrolling.
+- **Today.** Above 1320 px, three columns: the lead in the arc's world (`1fr`), Status and Boss (350 px),
+  and Quests (480 px). The tagline and the Next step window stay at the foot of the lead while the page
+  scrolls. At 1400 × 900 every button of Today shows without scrolling. From 761 to 1320 px, two
+  columns: the world, then Status, Quests and Boss; where the bottom bar shows (761 to 900 px), the
+  Next step sits 98 px above the foot, clear of it. On a phone, one column: Status, Next step, Quests,
+  Boss, with the lead behind the Status window on the right and the Next step without scrolling.
   The tagline is hidden on a phone; it stays in the page for screen readers.
-- **Other screens.** A headline over windows. Quests: from 1044 px the short Boss, Weekly and One time
-  windows stack beside the long Daily window. Settings: two columns that fill in reading order. Shop:
+- **Other screens.** A headline over windows. Quests: from 1044 px the short Boss, Weekly and Story
+  path windows stack beside the long Daily window. Settings: two columns that fill in reading order. Shop:
   one Rewards window of item cards. Story: the Arcs window over Badges and the Weekly recap.
-- **Welcome.** The lead and the tagline on the left, the New game window on the right. One column on a
-  phone. It shows until the game has quests, so a new player sees it in First Draft.
+- **Welcome.** The lead and the tagline on the left, one window on the right. One column on a phone. The
+  window is a menu: Continue my game, New game, Play with the sample. A new game asks one question at a
+  time in that same window. It shows until the game has quests, so a new player sees it in First Draft.
+- **Focus.** The whole screen: the lead on the left, one window with the task and the clock on the right.
+  On a phone the window sits at the foot, at the thumb. Nothing else shows.
 - **Messages.** Loading and the torn page show before any arc, so they use the default tokens on
   `:root:not([data-arc])`. The torn page is one window in the middle of the page; Loading is one line
   in capitals there.
@@ -124,7 +130,15 @@ Every component has a rest, hover, focus, pressed and disabled state where it ap
 - **Window** (`src/screens/Window.tsx`): tab head with an icon and the title, an optional note, then
   content.
 - **Scene** (`src/screens/Scene.tsx`): the arc art, its ambient layer and, on Today and Welcome, the lead.
-- **Quest row** (Today): stat check box, title, stat, XP and coins, Finish button. Done shows a filled
+- **Next step** (Today): the goal in its stat colour, the task as the title, one segment for each step (the
+  next one has an outline, a done one is full), what it pays, then Start and Finish. It is the only
+  place on Today with a big Start, so it leads.
+- **Later on your path** (Today): a closed list of the chapters after this one, each with "Do this now".
+- **Focus window**: the goal, the task, the clock, one segment for each minute, the length, Finish and
+  Stop. When the time is up the clock turns `--gold` and the window asks what happened.
+- **Lines** (`src/screens/Lines.tsx`): a list of short texts in order: chapters, steps, boss parts. A new
+  empty field comes when the last one has text.
+- **Quest row** (Today): stat box, which starts a focus while the quest is open, title, stat, XP and coins, Finish button. Done shows a filled
   box, a muted title and "Done" in the stat colour.
 - **Quest line** (Quests): the stat panel art, grey until the quest is on Today, then the title, stat
   and XP, the On Today check box, Edit and Remove.

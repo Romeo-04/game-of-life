@@ -19,6 +19,8 @@ const events: GameEvent[] = [
   { ...at('12'), type: 'boss_set', boss: SAMPLE.boss! },
   { ...at('13'), type: 'rewards_set', rewards: SAMPLE.rewards },
   { ...at('14'), type: 'badges_set', badges: SAMPLE.badges },
+  { ...at('15'), type: 'step_done', quest: { ...SAMPLE.quests.at(-1)!, steps: ['Plan', 'Write'] }, step: 1 },
+  { ...at('16'), type: 'quest_first', questId: 'read' },
 ];
 
 test('a backup gives back the same events', () => {
@@ -35,6 +37,8 @@ test.each([
   ['a reward change with two rewards of the same id', broken({ type: 'rewards_set', rewards: [SAMPLE.rewards[0], SAMPLE.rewards[0]] })],
   ['a reward change with a price that is text', broken({ type: 'rewards_set', rewards: [{ ...SAMPLE.rewards[0], price: '50' }] })],
   ['a badge change with an unknown stat', broken({ type: 'badges_set', badges: [{ ...SAMPLE.badges[0], stat: 'LUCK' }] })],
+  ['a step with no number', broken({ type: 'step_done' })],
+  ['a chapter with an empty list of steps', broken({ quest: { ...SAMPLE.quests[0], steps: [] } })],
   ['a new name with no text', broken({ type: 'player_named', name: '' })],
   ['a wrong date', broken({ localDate: 'yesterday' })],
   ['XP that is text', broken({ quest: { ...SAMPLE.quests[0], xp: '15' } })],

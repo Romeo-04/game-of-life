@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-import { questButton } from './game';
+import { questButton, startFast } from './game';
 
 /** The address and key of the test build, set in `playwright.config.ts`. Made up: nothing leaves the test. */
 const SERVER = 'https://sync.example.test';
@@ -62,7 +62,7 @@ const totalLevel = (page: Page) => page.locator('.total b').first().textContent(
 
 async function logInFromWelcome(page: Page) {
   await page.goto('./');
-  await page.getByText('Playing on another device? Log in').click();
+  await page.getByRole('button', { name: 'Continue my game' }).click();
   await page.getByLabel('Email').fill(PLAYER.email);
   await page.getByLabel('Password').fill(PLAYER.password);
   await page.getByRole('button', { name: 'Log in' }).click();
@@ -81,8 +81,7 @@ test('a game played on two devices shows the same state on both', async ({ brows
   await expect(a.getByText(`Logged in as ${PLAYER.email}. Your account has no game yet.`)).toBeVisible();
   // There is no sample game in an account.
   await expect(a.getByRole('button', { name: 'Play with the sample' })).toHaveCount(0);
-  await a.getByLabel('Your player name').fill('Mira Vale');
-  await a.getByRole('button', { name: 'Start my game' }).click();
+  await startFast(a, 'Mira Vale');
   await questButton(a, 'Read 20 pages').click();
   await expect(a.getByRole('button', { name: 'Read 20 pages is done' })).toBeVisible();
   await expect.poll(() => server.rows.length).toBeGreaterThanOrEqual(2);
@@ -110,11 +109,12 @@ test('a wrong password says so and opens nothing', async ({ browser }) => {
   await server.connect(context);
   const page = await context.newPage();
   await page.goto('./');
-  await page.getByText('Playing on another device? Log in').click();
+  await page.getByRole('button', { name: 'Continue my game' }).click();
   await page.getByLabel('Email').fill(PLAYER.email);
   await page.getByLabel('Password').fill('not-the-password');
   await page.getByRole('button', { name: 'Log in' }).click();
   await expect(page.getByRole('alert')).toHaveText('The email or the password is wrong.');
+  await page.getByRole('button', { name: 'Back' }).click();
   await expect(page.getByRole('button', { name: 'Play with the sample' })).toBeVisible();
   await context.close();
 });
@@ -125,8 +125,7 @@ test('the game of this device moves into an empty account, and a paused server k
   await server.connect(context);
   const page = await context.newPage();
   await page.goto('./');
-  await page.getByLabel('Your player name').fill('Mira Vale');
-  await page.getByRole('button', { name: 'Start my game' }).click();
+  await startFast(page, 'Mira Vale');
   await questButton(page, 'Read 20 pages').click();
   await expect(page.getByRole('button', { name: 'Read 20 pages is done' })).toBeVisible();
   const coins = await coinCount(page);

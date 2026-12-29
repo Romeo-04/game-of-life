@@ -19,7 +19,10 @@ const shape = <T>(checks: Record<keyof T & string, Check>): Check => (v) =>
 const uniqueIds = (item: Check): Check => (v) => list(item)(v) && new Set((v as { id: string }[]).map((x) => x.id)).size === (v as unknown[]).length;
 
 const stat = oneOf(...STATS);
-const quest = shape<Quest>({ id: text, title: text, stat, xp: amount, cadence: oneOf('daily', 'weekly', 'milestone') });
+const quest = shape<Quest>({
+  id: text, title: text, stat, xp: amount, cadence: oneOf('daily', 'weekly', 'milestone'),
+  steps: (v) => v === undefined || (list(text)(v) && (v as []).length > 0),
+});
 const boss = shape<Boss>({ id: text, title: text, stat, xp: amount, parts: (v) => list(text)(v) && (v as []).length > 0 });
 const reward = shape<Reward>({ id: text, name: text, price: amount });
 const badge = shape<Badge>({ id: text, name: text, stat });
@@ -32,7 +35,8 @@ const content = shape<Content>({
 });
 
 const payloads: Record<GameEvent['type'], Check> = {
-  quest_done: shape<{ quest: Quest }>({ quest }),
+  quest_done: shape<{ quest: Quest; late?: true }>({ quest, late: (v) => v === undefined || v === true }),
+  step_done: shape<{ quest: Quest; step: number }>({ quest, step: amount }),
   boss_part_done: shape<{ boss: Boss; part: number }>({ boss, part: amount }),
   reward_bought: shape<{ reward: Reward }>({ reward }),
   rest_day: () => true,
@@ -41,6 +45,7 @@ const payloads: Record<GameEvent['type'], Check> = {
   content_set: shape<{ content: Content }>({ content }),
   quest_set: shape<{ quest: Quest }>({ quest }),
   quest_removed: shape<{ questId: string }>({ questId: text }),
+  quest_first: shape<{ questId: string }>({ questId: text }),
   boss_set: shape<{ boss: Boss }>({ boss }),
   badges_set: shape<{ badges: Badge[] }>({ badges: uniqueIds(badge) }),
   rewards_set: shape<{ rewards: Reward[] }>({ rewards: uniqueIds(reward) }),

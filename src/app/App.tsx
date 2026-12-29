@@ -3,26 +3,27 @@ import type { ArcPack, SceneData } from '../arcs/contract';
 import { type BossData, loadBoss } from '../boss/contract';
 import { BackupError, exportBackup, readBackup, readContent } from '../data/backup';
 import { hasOwnRewards, isSampleGame, SAMPLE } from '../data/sample';
-import { type BadgeDraft, type BossDraft, buyReward, claimBadge, finishBossPart, finishQuest, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, type RewardDraft, saveBadges, saveBoss, saveQuest, saveRewards, setContent, startGame, undo, undoAll } from '../game/actions';
+import { type BadgeDraft, type BossDraft, buyReward, claimBadge, chapterFirst, finishBossPart, finishQuest, finishStep, type GoalDraft, namePlayer, planDay, planRestDay, type QuestDraft, removeQuest, type RewardDraft, saveBadges, saveBoss, saveQuest, saveRewards, type Result, setContent, startGame, startGoal, undo, undoAll } from '../game/actions';
 import { PLAN_SIZE } from '../game/derive';
+import { nextStep, openTask, type Task } from '../game/path';
 import { type GameEvent, type GameState, type Stat, STATS } from '../game/types';
-import { FileButton } from '../screens/FileButton';
+import { sceneArea, ROW_SCENE } from '../screens/area';
+import { Focus } from '../screens/Focus';
 import { Icon, NAV_ICONS } from '../screens/icons';
-import { Login } from '../screens/Login';
-import { NameForm } from '../screens/NameForm';
 import { Quests } from '../screens/Quests';
 import { Scene } from '../screens/Scene';
 import { Settings } from '../screens/Settings';
 import { Shop } from '../screens/Shop';
 import { Story } from '../screens/Story';
 import { Today } from '../screens/Today';
-import { Window } from '../screens/Window';
+import { Welcome } from '../screens/Welcome';
 import { Stage, type StageHandle } from '../stage/Stage';
 import { clock } from './clock';
 import { coinFlight, useRoll } from './coins';
 import { hasSeen, markSeen } from './seen';
-import { type AccountState, type SyncState, useAccount, useSync } from './useAccount';
+import { useAccount, useSync } from './useAccount';
 import { usePanels } from './panels';
+import { useFocus } from './useFocus';
 import { loadLook, useArc } from './useArc';
 import { type Action, type Outcome, useGame } from './useGame';
 import { useTrail, useTurn } from './useMotion';
@@ -79,8 +80,16 @@ export function App() {
    * late, so the time a handler runs is not the time of the tap.
    */
   const clickAt = useRef(0);
+  /** When the focus window closed. The second tap of a double tap lands on the page behind it, and that is not a tap on the page. */
+  const closedAt = useRef(-SAME_TAP_MS);
   useEffect(() => {
-    const note = (e: MouseEvent) => { clickAt.current = e.timeStamp; };
+    const note = (e: MouseEvent) => {
+      if (e.timeStamp - closedAt.current <= SAME_TAP_MS) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      clickAt.current = e.timeStamp;
+    };
     window.addEventListener('click', note, { capture: true });
     return () => window.removeEventListener('click', note, { capture: true });
   }, []);
@@ -123,7 +132,7 @@ export function App() {
   };
   const perform = (action: Action, title: string, area?: DOMRect) => void celebrate(game.act(action), title, area);
   /** The lead breaks one part of the boss. The last part makes the boss fall. Then the reward shows as usual. */
-  const breakPart = async (part: number, date: string, area: DOMRect) => {
+  const breakPart = async (part: number, date: string, area?: DOMRect) => {
     const boss = state.content?.boss;
     const outcome = game.act((x, c) => finishBossPart(x, part, date, c));
     if (!boss || !outcome.ok) return celebrate(outcome, boss?.parts[part] ?? '', area);
@@ -140,6 +149,44 @@ export function App() {
       setScene(false);
     }
     await celebrate(outcome, boss.parts[part]!, area);
+  };
+  /** A step pays with the last one of its chapter. Until then the message names the next step. */
+  const walkStep = (id: string, step: number, date: string, area?: DOMRect) => {
+    const outcome = game.act((x, c) => finishStep(x, id, step, date, c));
+    if (!outcome.ok || outcome.event.type !== 'step_done') return outcome.ok ? undefined : tell(outcome.reason);
+    const { event, after } = outcome;
+    if (after.awards[event.id]) return void celebrate(outcome, event.quest.title, area);
+    const next = nextStep(after);
+    tell(`${event.quest.steps![step]}: done.${next ? ` Next: ${next.title}.` : ''}`, event.id);
+  };
+  /** Logs one task of the player: a quest, a step or a part of the boss. */
+  const doTask = (task: Task, date: string, area?: DOMRect) => {
+    if (task.kind === 'boss') return once(() => void breakPart(task.part, date, area));
+    if (task.kind === 'step') return once(() => walkStep(task.id, task.step, date, area));
+    const quest = state.content?.quests.find((q) => q.id === task.id);
+    if (!quest) return;
+    const finish = () => perform((x, c) => finishQuest(x, quest, date, c), quest.title, area);
+    // A finished chapter leaves the page and the next one takes its place. A row stays.
+    if (quest.cadence === 'milestone') once(finish);
+    else finish();
+  };
+  const focus = useFocus();
+  const focused = focus.session && state.content ? openTask(state, focus.session.task) : null;
+  const { stop: stopFocus } = focus;
+  // The task was finished on another device, or it was removed.
+  const lost = focus.session !== null && state.content !== null && focused === null;
+  useEffect(() => { if (lost) stopFocus(); }, [lost, stopFocus]);
+  const endFocus = () => {
+    stopFocus();
+    closedAt.current = clickAt.current;
+  };
+  const finishFocus = (task: Task) => {
+    endFocus();
+    // The scene plays at the row or the window of the task.
+    const place = document.querySelector(task.kind === 'quest' ? `.today [data-task="${CSS.escape(task.id)}"]` : '.today .next .finish') ?? document.querySelector('.today .next .finish');
+    const area = place ? sceneArea(place, ROW_SCENE) : undefined;
+    lastTap.current = -SAME_TAP_MS;
+    doTask(task, game.today, area && area.height > ROW_SCENE / 2 ? area : undefined);
   };
   /** An action with no XP and no scene. */
   const quiet = (action: Action, text: string) => {
@@ -221,15 +268,8 @@ export function App() {
     return 'Game content imported.';
   });
   const sampleGame = isSampleGame(game.events);
-  /** Starts the player's own game, or gives it a new name. The answer is the problem, if there is one. */
-  const nameGame = async (name: string): Promise<string | null> => {
-    if (state.content && !sampleGame) {
-      const outcome = game.act((x, c) => namePlayer(x, name, c));
-      if (!outcome.ok) return outcome.reason;
-      tell(`Your name is now ${outcome.after.content?.playerName}.`, outcome.event.id);
-      return null;
-    }
-    const result = startGame(name, SAMPLE, clock());
+  /** Opens the player's own game on Today. The answer is the problem, if there is one. */
+  const begin = async (result: Result, text: string): Promise<string | null> => {
     if (!result.ok) return result.reason;
     if (isSampleGame([result.event])) return 'This is the name of the sample player. Choose another one.';
     try {
@@ -238,8 +278,19 @@ export function App() {
       return 'This device could not save the game. Nothing was changed.';
     }
     window.location.hash = hashOf('Today');
-    tell('Your game starts now. Open Quests to make the quests your own.');
+    tell(text);
     return null;
+  };
+  const startWithGoal = (draft: GoalDraft) => begin(startGoal(draft, SAMPLE, clock()), 'Your game starts now. Do your next step.');
+  /** Starts the player's own game with the example quests, or gives the game a new name. */
+  const nameGame = async (name: string): Promise<string | null> => {
+    if (state.content && !sampleGame) {
+      const outcome = game.act((x, c) => namePlayer(x, name, c));
+      if (!outcome.ok) return outcome.reason;
+      tell(`Your name is now ${outcome.after.content?.playerName}.`, outcome.event.id);
+      return null;
+    }
+    return begin(startGame(name, SAMPLE, clock()), 'Your game starts now. Open Quests to make the quests your own.');
   };
   const exportFile = () => {
     const link = document.createElement('a');
@@ -289,7 +340,7 @@ export function App() {
           {!content && (
             <Welcome
               account={account} sync={sync} onMove={() => void moveGame()}
-              onName={nameGame} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup}
+              onName={nameGame} onGoal={startWithGoal} onSample={() => game.act((x, c) => setContent(x, SAMPLE, c))} onContent={importContent} onBackup={importBackup}
             />
           )}
           {content && screen === 'Today' && (
@@ -297,13 +348,8 @@ export function App() {
             <Today
               key={game.today}
               state={state} content={content} events={game.events} today={game.today} pack={pack} still={still}
-              onFinish={(quest, date, area) => {
-                const finish = () => perform((x, c) => finishQuest(x, quest, date, c), quest.title, area);
-                // A finished milestone leaves the page and the next one takes its place.
-                if (quest.cadence === 'milestone') once(finish);
-                else finish();
-              }}
-              onBreak={(part, date, area) => once(() => void breakPart(part, date, area))}
+              onDo={doTask} onFocus={(task) => once(() => focus.start(task))} onSave={keepQuest}
+              onFirst={(quest) => once(() => quiet((x, c) => chapterFirst(x, quest.id, c), `${quest.title} is your next chapter.`))}
             />
           )}
           {content && screen === 'Quests' && (
@@ -338,6 +384,12 @@ export function App() {
           )}
         </main>
       </div>
+      {focus.session && focused && (
+        <Focus
+          pack={pack} task={focused} session={focus.session} onLength={focus.setLength} onMore={focus.more}
+          onFinish={() => finishFocus(focus.session!.task)} onStop={endFocus}
+        />
+      )}
       <div className="notices" role="status">
         {notices.map((notice) => <NoticeLine key={notice.id} notice={notice} waiting={scene} onEnd={dismiss} onUndo={takeBack} />)}
       </div>
@@ -402,44 +454,4 @@ function NoticeLine({ notice, waiting, onEnd, onUndo }: NoticeLineProps) {
 
 function Message({ title, text }: { title: string; text: string }) {
   return <main className="message"><div className="win"><h1>{title}</h1><p>{text}</p></div></main>;
-}
-
-interface WelcomeProps {
-  account: AccountState;
-  sync: SyncState;
-  onMove(): void;
-  onName(name: string): Promise<string | null>;
-  onSample(): void;
-  onContent(text: string): void;
-  onBackup(text: string): void;
-}
-
-function Welcome({ account, sync, onMove, onName, onSample, onContent, onBackup }: WelcomeProps) {
-  const { player } = account;
-  // Right after a login the game of the account is still on its way.
-  if (player && (sync.status === 'waiting' || (sync.status === 'login-needed' && account.user))) {
-    return <section className="welcome"><div className="win welcome-copy"><p role="status">Getting your game from your account…</p></div></section>;
-  }
-  return (
-    <section className="welcome" aria-labelledby="welcome-title">
-      <h1 id="welcome-title" className="tagline">Your life. <span>In ink.</span></h1>
-      <Window id="new-game" title="New game" icon="star" className="welcome-copy">
-        <p>Finish real tasks. Level up four stats. Spend the coins on real rewards.</p>
-        {player && <p>Logged in as {player.email}. Your account has no game yet.</p>}
-        {sync.movable.length > 0 && <div className="row"><button type="button" className="finish-small" onClick={onMove}>Move the game on this device into my account</button></div>}
-        <NameForm action="Start my game" main onName={onName} />
-        <div className="row">
-          {!player && <button type="button" className="finish-small" onClick={onSample}>Play with the sample</button>}
-          <FileButton label="Import game content" onFile={onContent} />
-          <FileButton label="Import a backup" onFile={onBackup} />
-        </div>
-        {account.enabled && !player && (
-          <details className="welcome-login">
-            <summary>Playing on another device? Log in</summary>
-            <Login onSignIn={account.signIn} />
-          </details>
-        )}
-      </Window>
-    </section>
-  );
 }
