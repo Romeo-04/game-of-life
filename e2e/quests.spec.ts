@@ -1,10 +1,16 @@
 import { expect, type Page, test } from '@playwright/test';
-import { openGame, PLAYED, questButton, settled, stat, TODAY } from './game';
+import { go, openGame, PLAYED, questButton, settled, stat, TODAY } from './game';
 
 async function openQuests(page: Page): Promise<void> {
   await openGame(page);
-  await page.getByRole('navigation').getByRole('link', { name: 'Quests' }).click();
-  await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+  await go(page, 'Quests');
+  await settled(page);
+}
+/** From Today. The rows move while the screen opens, and a click on a moving check box can miss it. */
+async function changeQuests(page: Page): Promise<void> {
+  await page.getByRole('link', { name: 'Change quests' }).click();
+  await expect(page.getByRole('navigation').getByRole('link', { name: 'Quests' })).toHaveAttribute('aria-current', 'page');
+  await settled(page);
 }
 const goToday = (page: Page) => page.getByRole('navigation').getByRole('link', { name: 'Today' }).click();
 const onToday = (page: Page, title: string) => page.getByRole('checkbox', { name: `Show ${title} on Today` });
@@ -65,7 +71,7 @@ test('a quest needs a name, and the form stays open', async ({ page }) => {
 test('an edit changes the quest and keeps the XP that was earned', async ({ page }) => {
   await openGame(page);
   await questButton(page, 'Train or walk 8,000 steps').click();
-  await page.getByRole('link', { name: 'Change quests' }).click();
+  await changeQuests(page);
   await page.getByRole('button', { name: 'Edit Train or walk 8,000 steps' }).click();
   await form(page, 'Edit quest').getByLabel('What will you do?').fill('Walk 5,000 steps');
   await form(page, 'Edit quest').getByRole('radio', { name: '+10' }).check();
@@ -105,7 +111,7 @@ test('a double tap adds one quest', async ({ page }) => {
 
 test('the player chooses other quests for Today and they stay after a reload', async ({ page }) => {
   await openGame(page);
-  await page.getByRole('link', { name: 'Change quests' }).click();
+  await changeQuests(page);
   await expect(onToday(page, 'Message one friend')).toBeDisabled();
   await onToday(page, 'Read 20 pages').uncheck();
   await onToday(page, 'Write 3 journal lines').uncheck();
@@ -140,7 +146,7 @@ test('the longest name fits the display', async ({ page }) => {
   const extra = () => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
   await settled(page);
   expect(await extra()).toBe(0);
-  await page.getByRole('link', { name: 'Change quests' }).click();
+  await changeQuests(page);
   await expect(page.getByRole('heading', { name: title })).toBeVisible();
   await settled(page);
   expect(await extra()).toBe(0);

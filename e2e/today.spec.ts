@@ -269,10 +269,13 @@ test('nothing is wider than the screen', async ({ page }) => {
 
 test('a quest is saved when the app is killed right after the tap', async ({ page, context }) => {
   await openGame(page);
-  const killed = page.waitForEvent('crash');
-  // The page freezes in the moment of the tap, so nothing that runs later can save the quest.
-  questButton(page, 'Read 20 pages').evaluate((button: HTMLButtonElement) => { button.click(); for (;;); }).catch(() => {});
   const devtools = await context.newCDPSession(page);
+  const killed = page.waitForEvent('crash');
+  // On a slow computer the tap itself takes a while, and a page that is killed before it has nothing to save.
+  const tapped = page.waitForEvent('console', (message) => message.text() === 'tapped');
+  // The page freezes in the moment of the tap, so nothing that runs later can save the quest.
+  questButton(page, 'Read 20 pages').evaluate((button: HTMLButtonElement) => { button.click(); console.log('tapped'); for (;;); }).catch(() => {});
+  await tapped;
   await page.waitForTimeout(500);
   devtools.send('Page.crash').catch(() => {});
   await killed;
