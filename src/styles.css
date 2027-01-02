@@ -372,11 +372,14 @@ input[type='checkbox']:disabled:checked { background: var(--hair); }
 /* The page behind it stops drawing. */
 body:has(.focus[open]) .game .scene-ambient { display: none; }
 
-/* Notices, the first screen and the messages. On a wide screen a notice comes in under the HUD, where it covers only a title and the start of an intro line. */
+/* Notices, the first screen and the messages. On a wide screen a notice comes in under the HUD, where it covers only a title and the start of an intro line. A swipe to the side removes it; a swipe up or down still scrolls the page. */
 .notices { position: fixed; z-index: 10; left: 50%; top: 72px; translate: -50% 0; display: grid; gap: 8px; width: max-content; max-width: min(620px, calc(100vw - 28px)); }
-.notice { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 62px; padding: 8px 8px 8px 16px; border: 1px solid var(--rule); background: var(--deep); box-shadow: 0 0 0 1px var(--ring), 0 0 24px color-mix(in srgb, var(--neon) 22%, transparent), 0 16px 40px var(--drop); font-weight: 700; }
+.notice { display: flex; align-items: center; justify-content: space-between; gap: 16px; min-height: 62px; padding: 8px 8px 8px 16px; border: 1px solid var(--rule); background: var(--deep); box-shadow: 0 0 0 1px var(--ring), 0 0 24px color-mix(in srgb, var(--neon) 22%, transparent), 0 16px 40px var(--drop); font-weight: 700; touch-action: pan-y; user-select: none; transition: opacity 0.15s ease-out; }
+.notice[data-closed] { opacity: 0; }
 .notice button { min-height: 46px; padding: 0 16px; border: 1px solid var(--rule); background: var(--shade); color: var(--edge); font: 700 16px/1 var(--font-body); letter-spacing: 1.2px; text-transform: uppercase; }
-.notice button:disabled { color: var(--muted); }
+/* A swipe can start on a button that still waits. */
+.notice button:disabled { color: var(--muted); pointer-events: none; }
+.notice .notice-close { display: grid; place-items: center; flex: none; width: 46px; margin-left: -8px; padding: 0; border-color: transparent; background: none; font-size: 20px; }
 .welcome { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 520px); grid-template-areas: 'scene copy'; align-items: center; gap: 20px; min-height: calc(100dvh - 160px); }
 .welcome .tagline { position: relative; align-self: end; }
 .welcome-copy { grid-area: copy; display: grid; gap: 16px; }

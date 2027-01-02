@@ -29,6 +29,7 @@ import { type Action, type Outcome, useGame } from './useGame';
 import { useTrail, useTurn } from './useMotion';
 import { hashOf, type Screen, SCREENS, useScreen } from './useScreen';
 import { useStill } from './useStill';
+import { useSwipeAway } from './useSwipeAway';
 
 interface Notice { id: number; text: string; undoId?: string }
 const NOTICE_MS = 10_000;
@@ -391,7 +392,7 @@ export function App() {
         />
       )}
       <div className="notices" role="status">
-        {notices.map((notice) => <NoticeLine key={notice.id} notice={notice} waiting={scene} onEnd={dismiss} onUndo={takeBack} />)}
+        {notices.map((notice) => <NoticeLine key={notice.id} notice={notice} waiting={scene} still={still} onEnd={dismiss} onUndo={takeBack} />)}
       </div>
       <div ref={trailLayer} className="trail" aria-hidden="true" />
       <div ref={turnLayer} className="turn" aria-hidden="true" />
@@ -428,26 +429,33 @@ function Wallet({ state, still }: { state: GameState; still: boolean }) {
   );
 }
 
-interface NoticeLineProps { notice: Notice; waiting: boolean; onEnd(id: number): void; onUndo(eventId: string): void }
+interface NoticeLineProps { notice: Notice; waiting: boolean; still: boolean; onEnd(id: number): void; onUndo(eventId: string): void }
 
-function NoticeLine({ notice, waiting, onEnd, onUndo }: NoticeLineProps) {
+function NoticeLine({ notice, waiting, still, onEnd, onUndo }: NoticeLineProps) {
   const { id, text, undoId } = notice;
   /** The line can show up under the finger, and then the second tap of a double tap must not undo the first. */
   const [ready, setReady] = useState(false);
+  const [held, setHeld] = useState(false);
+  const [closed, setClosed] = useState(false);
+  const swipe = useSwipeAway({ still, onHold: setHeld, onGone: () => onEnd(id) });
   // The time to undo starts when the player can see the button.
   useEffect(() => {
-    if (waiting) return;
+    if (waiting || held) return;
     const open = setTimeout(() => setReady(true), SAME_TAP_MS);
-    const end = setTimeout(() => onEnd(id), NOTICE_MS);
+    const end = setTimeout(() => onEnd(id), closed ? SAME_TAP_MS : NOTICE_MS);
     return () => {
       clearTimeout(open);
       clearTimeout(end);
     };
-  }, [id, waiting, onEnd]);
+  }, [id, waiting, held, closed, onEnd]);
   return (
-    <div className="notice">
-      <span>{text}</span>
-      {undoId && <button type="button" aria-label={`Undo: ${text}`} disabled={!ready} onClick={() => onUndo(undoId)}>Undo</button>}
+    // A closed line leaves its empty place for a moment, so the second tap of a double tap does not land on the page behind it.
+    <div>
+      <div ref={swipe.box} className="notice" data-closed={closed || undefined} inert={closed} {...swipe.handlers}>
+        <span>{text}</span>
+        {undoId && <button type="button" aria-label={`Undo: ${text}`} disabled={!ready} onClick={() => onUndo(undoId)}>Undo</button>}
+        <button type="button" className="notice-close" aria-label={`Dismiss: ${text}`} disabled={!ready} onClick={() => setClosed(true)}><Icon name="close" /></button>
+      </div>
     </div>
   );
 }

@@ -150,9 +150,12 @@ Every component has a rest, hover, focus, pressed and disabled state where it ap
 - **Chapter card** (Story): arc art or a locked panel, number, name, Replay.
 - **Switch**: segmented control; the chosen part gets an edge tint and an underline.
 - **Dialog**: a window in the middle of the screen over a dark backdrop, with the title in an edge tab.
-- **Notice**: a small window with Undo, for 10 s. On a wide screen it comes in under the HUD, where it
-  covers only a title and the start of an intro line, never a control. On a phone it sits just above
-  the bottom bar, at the thumb, and covers the row behind it until it goes.
+- **Notice**: a small window with Undo and a close button, for 10 s. A swipe to the left or the right
+  removes it: it moves with the finger, leaves past a third of its width (120 px at most) or on a
+  flick, and slides back (0.26 s) after less. Its time stops while it is held. On a wide screen it
+  comes in under the HUD, where it covers only a title and the start of an intro line, never a
+  control. On a phone it sits just above the bottom bar, at the thumb, and covers the row behind it
+  until it goes.
 
 ## Motion
 
